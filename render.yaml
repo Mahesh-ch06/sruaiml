@@ -1,0 +1,9 @@
+{
+  "env": {
+    "NODE_VERSION": "18",
+    "NODE_ENV": "production"
+  },
+  "buildCommand": "npm install",
+  "startCommand": "npx tsx server/mongodb-api.ts",
+  "healthCheckPath": "/api/test"
+}

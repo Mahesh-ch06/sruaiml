@@ -1,0 +1,24 @@
+<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .logo-bg { fill: #4F46E5; }
+      .logo-text { fill: white; font-family: Arial, sans-serif; font-weight: bold; }
+      .logo-small-text { fill: white; font-family: Arial, sans-serif; font-size: 6px; }
+      .logo-dot { fill: #4F46E5; }
+    </style>
+  </defs>
+  
+  <!-- Main blob shape -->
+  <path class="logo-bg" d="M20 35c-5 0-10 5-10 15v20c0 10 5 15 10 15h35c15 0 25-5 30-15 3-6 8-10 8-18 0-8-3-12-8-18-5-10-15-15-30-15H20z"/>
+  
+  <!-- Small decorative dots -->
+  <circle class="logo-dot" cx="45" cy="17" r="4"/>
+  <circle class="logo-dot" cx="61" cy="20" r="2.5"/>
+  <circle class="logo-dot" cx="78" cy="65" r="3"/>
+  
+  <!-- MAHESH text -->
+  <text class="logo-text" x="23" y="58" font-size="14">MAHESH</text>
+  
+  <!-- CAMPUSCONNECT text -->
+  <text class="logo-small-text" x="50" y="72">CAMPUSCONNECT</text>
+</svg>

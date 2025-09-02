@@ -1,0 +1,60 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "env": {
+    "VITE_NODE_ENV": "production",
+    "VITE_API_URL": "https://club-jdw0.onrender.com",
+    "VITE_FIREBASE_API_KEY": "AIzaSyAOKxwMcsDipfEA6_74Y_ltODcgQ6GMm0M",
+    "VITE_FIREBASE_AUTH_DOMAIN": "aiml---club.firebaseapp.com",
+    "VITE_FIREBASE_PROJECT_ID": "aiml---club",
+    "VITE_FIREBASE_STORAGE_BUCKET": "aiml---club.firebasestorage.app",
+    "VITE_FIREBASE_MESSAGING_SENDER_ID": "731544897416",
+    "VITE_FIREBASE_APP_ID": "1:731544897416:web:c5ed4b427288376df79c3d",
+    "VITE_FIREBASE_MEASUREMENT_ID": "G-P6E2H1VS01"
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://club-jdw0.onrender.com/api/$1" },
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/signup", "destination": "/index.html" },
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/leaderboard", "destination": "/index.html" },
+    { "source": "/events", "destination": "/index.html" },
+    { "source": "/store", "destination": "/index.html" },
+    { "source": "/id-card", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin-portal", "destination": "/index.html" },
+    { "source": "/verify-email", "destination": "/index.html" },
+    { "source": "/reset-password", "destination": "/index.html" },
+    { "source": "/forgot-password", "destination": "/index.html" },
+    { "source": "/contact", "destination": "/index.html" },
+    { "source": "/terms", "destination": "/index.html" },
+    { "source": "/refund-policy", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-XSS-Protection",
+          "value": "1; mode=block"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        }
+      ]
+    }
+  ]
+}

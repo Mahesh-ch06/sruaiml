@@ -1,0 +1,634 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  Gift, Award, ShoppingCart, Clock, CheckCircle, Truck, 
+  Calendar, MapPin, Phone, User, Mail, Package, MessageSquare
+} from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/useFirebaseAuth";
+import { useEnhancedUserProfile } from "@/hooks/useEnhancedUserProfile";
+
+interface Reward {
+  id: string;
+  name: string;
+  description: string;
+  pointsCost: number;
+  image: string;
+  category: string;
+  available: boolean;
+  estimatedDelivery: string;
+}
+
+interface RedemptionRequest {
+  _id?: string;
+  id?: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  rewardId: string;
+  rewardName: string;
+  pointsCost: number;
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  deliveryAddress: string;
+  phoneNumber: string;
+  notes?: string;
+  adminNotes?: string;
+  processedBy?: string;
+  processedDate?: string;
+  trackingNumber?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const RewardsStore = () => {
+  const { currentUser } = useAuth();
+  const { profile } = useEnhancedUserProfile();
+  const [redemptions, setRedemptions] = useState<RedemptionRequest[]>([]);
+  const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
+  const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
+  const [loading, setLoading] = useState(false);
+  
+  const [redemptionForm, setRedemptionForm] = useState({
+    deliveryAddress: "",
+    phoneNumber: "",
+    notes: ""
+  });
+
+  // Get user points from profile
+  const userPoints = profile?.activityPoints || 0;
+
+  // Available rewards
+  const rewards: Reward[] = [
+    {
+      id: "pen-001",
+      name: "SRUAIML Premium Pen",
+      description: "High-quality branded pen with SRUAIML logo. Perfect for taking notes during lectures and events.",
+      pointsCost: 3000,
+      image: "/images/rewards/pen.jpg",
+      category: "Stationery",
+      available: true,
+      estimatedDelivery: "7-10 business days"
+    },
+    {
+      id: "certificate-001",
+      name: "Event Participation Certificate (Hardcopy)",
+      description: "Official hardcopy certificate recognizing your participation in SRUAIML events. Professionally printed on high-quality paper.",
+      pointsCost: 2150,
+      image: "/images/rewards/certificate.jpg",
+      category: "Certificates",
+      available: true,
+      estimatedDelivery: "7-10 business days"
+    }
+  ];
+
+  useEffect(() => {
+    loadRedemptions();
+  }, [currentUser]);
+
+  const loadRedemptions = async () => {
+    if (!currentUser?.uid) return;
+    
+    try {
+      const response = await fetch(`/api/redemptions/user/${currentUser.uid}`);
+      if (response.ok) {
+        const data = await response.json();
+        setRedemptions(data);
+      }
+    } catch (error) {
+      console.error('Error loading redemptions:', error);
+    }
+  };
+
+  const handleRedeemClick = (reward: Reward) => {
+    if (userPoints < reward.pointsCost) {
+      toast.error(`Insufficient points! You need ${reward.pointsCost - userPoints} more points.`);
+      return;
+    }
+    setSelectedReward(reward);
+    setIsRedeemDialogOpen(true);
+  };
+
+  const handleRedemption = async () => {
+    if (!selectedReward || !redemptionForm.deliveryAddress || !redemptionForm.phoneNumber) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (!currentUser?.uid) {
+      toast.error("User not authenticated");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      // Create redemption request via API
+      const redemptionData = {
+        userId: currentUser.uid,
+        userName: currentUser.displayName || "",
+        userEmail: currentUser.email || "",
+        rewardId: selectedReward.id,
+        rewardName: selectedReward.name,
+        pointsCost: selectedReward.pointsCost,
+        deliveryAddress: redemptionForm.deliveryAddress,
+        phoneNumber: redemptionForm.phoneNumber,
+        notes: redemptionForm.notes
+      };
+
+      const response = await fetch('/api/redemptions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(redemptionData),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to create redemption');
+      }
+
+      const newRedemption = await response.json();
+      
+      // Update local state
+      setRedemptions(prev => [newRedemption, ...prev]);
+      
+      // Refresh user profile to update points
+      if (profile) {
+        profile.activityPoints = (profile.activityPoints || 0) - selectedReward.pointsCost;
+      }
+      
+      // Close dialog and reset form
+      setIsRedeemDialogOpen(false);
+      setRedemptionForm({ deliveryAddress: "", phoneNumber: "", notes: "" });
+      setSelectedReward(null);
+      
+      toast.success(`Successfully redeemed ${selectedReward.name}! Your order will be processed within 24 hours.`);
+    } catch (error) {
+      console.error('Error processing redemption:', error);
+      toast.error(error instanceof Error ? error.message : "Failed to process redemption. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'pending':
+        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
+      case 'processing':
+        return <Badge variant="secondary" className="bg-blue-100 text-blue-800"><Package className="w-3 h-3 mr-1" />Processing</Badge>;
+      case 'shipped':
+        return <Badge variant="secondary" className="bg-purple-100 text-purple-800"><Truck className="w-3 h-3 mr-1" />Shipped</Badge>;
+      case 'delivered':
+        return <Badge variant="default" className="bg-green-500"><CheckCircle className="w-3 h-3 mr-1" />Delivered</Badge>;
+      case 'cancelled':
+        return <Badge variant="destructive">Cancelled</Badge>;
+      default:
+        return <Badge variant="outline">Unknown</Badge>;
+    }
+  };
+
+  const getStatusOrder = (status: string): number => {
+    switch (status) {
+      case 'pending': return 0;
+      case 'processing': return 1;
+      case 'shipped': return 2;
+      case 'delivered': return 3;
+      case 'cancelled': return -1;
+      default: return 0;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="text-center">
+        <h2 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          Rewards Store
+        </h2>
+        <p className="text-muted-foreground mt-2">
+          Redeem your activity points for exciting rewards!
+        </p>
+      </div>
+
+      {/* User Points Card */}
+      <Card className="border-blue-200 bg-gradient-to-r from-blue-50 to-purple-50">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                <Award className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <h3 className="text-xl font-semibold text-blue-900">Your Activity Points</h3>
+                <p className="text-blue-600">Use points to redeem amazing rewards</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold text-blue-600">{userPoints.toLocaleString()}</div>
+              <p className="text-sm text-blue-500">Available Points</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Available Rewards */}
+      <div>
+        <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <Gift className="h-5 w-5" />
+          Available Rewards
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {rewards.map((reward) => (
+            <Card key={reward.id} className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <div className="w-full h-48 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
+                  <Package className="h-16 w-16 text-gray-400" />
+                </div>
+                <CardTitle className="text-lg">{reward.name}</CardTitle>
+                <Badge variant="outline" className="w-fit">{reward.category}</Badge>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-gray-600">{reward.description}</p>
+                
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1">
+                    <Award className="h-4 w-4 text-yellow-500" />
+                    <span className="font-semibold text-lg">{reward.pointsCost.toLocaleString()}</span>
+                    <span className="text-sm text-gray-500">points</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-sm text-gray-500">
+                    <Truck className="h-4 w-4" />
+                    {reward.estimatedDelivery}
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => handleRedeemClick(reward)}
+                  disabled={userPoints < reward.pointsCost || !reward.available}
+                  className="w-full"
+                  variant={userPoints >= reward.pointsCost ? "default" : "secondary"}
+                >
+                  {userPoints >= reward.pointsCost ? (
+                    <>
+                      <ShoppingCart className="h-4 w-4 mr-2" />
+                      Redeem Now
+                    </>
+                  ) : (
+                    <>
+                      Need {(reward.pointsCost - userPoints).toLocaleString()} more points
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+
+          {/* Coming Soon Card */}
+          <Card className="border-dashed border-2 border-gray-300">
+            <CardContent className="p-6 text-center">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Gift className="h-8 w-8 text-gray-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-600 mb-2">More Rewards Coming Soon!</h3>
+              <p className="text-sm text-gray-500">
+                We're working on adding more exciting rewards. Stay tuned!
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* Redemption History */}
+      {/* Redemption History Section */}
+      <div>
+        <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+          <Clock className="h-5 w-5" />
+          Your Redemption History
+        </h3>
+        
+        {redemptions.length > 0 ? (
+          <div className="space-y-4">
+            {redemptions.map((redemption) => (
+              <Card key={redemption._id}>
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    {/* Header */}
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-4">
+                          <h4 className="font-semibold">{redemption.rewardName}</h4>
+                          {getStatusBadge(redemption.status)}
+                        </div>
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <div className="flex items-center gap-1">
+                            <Calendar className="h-4 w-4" />
+                            Ordered: {redemption.createdAt ? new Date(redemption.createdAt).toLocaleDateString() : 'N/A'}
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Award className="h-4 w-4" />
+                            {redemption.pointsCost.toLocaleString()} points
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right text-sm text-gray-500">
+                        Order #{redemption._id?.slice(-8) || 'N/A'}
+                      </div>
+                    </div>
+
+                    {/* Order Progress */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-medium">Order Progress</span>
+                        {redemption.trackingNumber && (
+                          <span className="text-blue-600">Tracking: {redemption.trackingNumber}</span>
+                        )}
+                      </div>
+                      
+                      {/* Progress Bar */}
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          {['pending', 'processing', 'shipped', 'delivered'].map((step, index) => {
+                            const isActive = getStatusOrder(redemption.status) >= index;
+                            const isCurrent = getStatusOrder(redemption.status) === index;
+                            
+                            return (
+                              <div key={step} className="flex flex-col items-center flex-1">
+                                <div className={`w-3 h-3 rounded-full border-2 ${
+                                  isActive 
+                                    ? 'bg-blue-600 border-blue-600' 
+                                    : 'bg-gray-200 border-gray-300'
+                                } ${isCurrent ? 'ring-2 ring-blue-200' : ''}`} />
+                                <span className={`text-xs mt-1 capitalize ${
+                                  isActive ? 'text-blue-600 font-medium' : 'text-gray-500'
+                                }`}>
+                                  {step}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <div className="flex">
+                          {[0, 1, 2].map((index) => (
+                            <div 
+                              key={index}
+                              className={`h-1 flex-1 ${index > 0 ? 'ml-1' : ''} ${
+                                getStatusOrder(redemption.status) > index 
+                                  ? 'bg-blue-600' 
+                                  : 'bg-gray-200'
+                              }`} 
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Order Details */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t">
+                      <div className="space-y-2">
+                        <div className="flex items-start gap-1 text-sm">
+                          <MapPin className="h-4 w-4 mt-0.5 text-gray-500" />
+                          <div>
+                            <div className="font-medium text-gray-700">Delivery Address</div>
+                            <div className="text-gray-600">{redemption.deliveryAddress}</div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-1 text-sm">
+                          <Phone className="h-4 w-4 text-gray-500" />
+                          <div>
+                            <span className="font-medium text-gray-700">Phone: </span>
+                            <span className="text-gray-600">{redemption.phoneNumber}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        {redemption.processedDate && (
+                          <div className="flex items-center gap-1 text-sm">
+                            <CheckCircle className="h-4 w-4 text-green-500" />
+                            <div>
+                              <span className="font-medium text-gray-700">Processed: </span>
+                              <span className="text-gray-600">
+                                {new Date(redemption.processedDate).toLocaleDateString()}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {redemption.processedBy && (
+                          <div className="flex items-center gap-1 text-sm">
+                            <User className="h-4 w-4 text-gray-500" />
+                            <div>
+                              <span className="font-medium text-gray-700">Processed by: </span>
+                              <span className="text-gray-600">{redemption.processedBy}</span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {(redemption.status === 'shipped' || redemption.status === 'delivered') && (
+                          <div className="flex items-center gap-1 text-sm">
+                            <Truck className="h-4 w-4 text-blue-500" />
+                            <div>
+                              <span className="font-medium text-gray-700">Estimated Delivery: </span>
+                              <span className="text-gray-600">7-10 business days</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Admin Notes */}
+                    {redemption.adminNotes && (
+                      <div className="pt-2 border-t">
+                        <div className="p-3 bg-blue-50 rounded-lg">
+                          <div className="flex items-start gap-2">
+                            <MessageSquare className="h-4 w-4 text-blue-600 mt-0.5" />
+                            <div>
+                              <div className="font-medium text-blue-800 text-sm">Admin Update</div>
+                              <div className="text-blue-700 text-sm">{redemption.adminNotes}</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* User Notes */}
+                    {redemption.notes && (
+                      <div className="pt-2">
+                        <div className="text-sm">
+                          <span className="font-medium text-gray-700">Your Notes: </span>
+                          <span className="text-gray-600">{redemption.notes}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <CardContent className="p-8 text-center">
+              <div className="space-y-4">
+                <div className="mx-auto w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center">
+                  <ShoppingCart className="h-6 w-6 text-gray-400" />
+                </div>
+                <div>
+                  <h4 className="text-lg font-medium text-gray-900 mb-2">No Orders Yet</h4>
+                  <p className="text-gray-500 mb-4">
+                    You haven't placed any redemption orders yet. Start earning points and redeem exciting rewards!
+                  </p>
+                  <Button 
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    Browse Rewards
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Redemption Dialog */}
+      <Dialog open={isRedeemDialogOpen} onOpenChange={setIsRedeemDialogOpen}>
+        <DialogContent className="max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="space-y-3">
+            <DialogTitle className="flex items-center gap-2 text-green-600 text-lg">
+              <ShoppingCart className="h-5 w-5" />
+              Redeem Reward
+            </DialogTitle>
+            <DialogDescription className="text-sm text-gray-600">
+              Complete your order for <span className="font-medium text-gray-800">{selectedReward?.name}</span>
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Order Summary */}
+            <div className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-100">
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">Order Summary</h3>
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <span className="text-sm text-gray-600 font-medium">Reward:</span>
+                  <span className="text-sm font-semibold text-gray-800 sm:text-right">{selectedReward?.name}</span>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <span className="text-sm text-gray-600 font-medium">Points Cost:</span>
+                  <span className="text-sm font-bold text-blue-600">{selectedReward?.pointsCost.toLocaleString()}</span>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                  <span className="text-sm text-gray-600 font-medium">Delivery Time:</span>
+                  <span className="text-sm font-semibold text-gray-800">{selectedReward?.estimatedDelivery}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Form Fields */}
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                  <MapPin className="h-4 w-4" />
+                  Delivery Address <span className="text-red-500">*</span>
+                </Label>
+                <Textarea
+                  placeholder="Room number: 356&#10;Hostel/Building name&#10;Campus details, College name"
+                  value={redemptionForm.deliveryAddress}
+                  onChange={(e) => setRedemptionForm(prev => ({ ...prev, deliveryAddress: e.target.value }))}
+                  rows={4}
+                  className="resize-none text-sm"
+                />
+                <p className="text-xs text-gray-500">Please provide complete address including room number, building, and campus details.</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                  <Phone className="h-4 w-4" />
+                  Phone Number <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  type="tel"
+                  placeholder="+91 7013295712"
+                  value={redemptionForm.phoneNumber}
+                  onChange={(e) => setRedemptionForm(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                  className="text-sm"
+                />
+                <p className="text-xs text-gray-500">We'll contact you for delivery coordination.</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                  <MessageSquare className="h-4 w-4" />
+                  Additional Notes <span className="text-gray-400">(Optional)</span>
+                </Label>
+                <Textarea
+                  placeholder="Any special instructions or notes for delivery&#10;e.g., Best time to contact, alternate contact, etc."
+                  value={redemptionForm.notes}
+                  onChange={(e) => setRedemptionForm(prev => ({ ...prev, notes: e.target.value }))}
+                  rows={3}
+                  className="resize-none text-sm"
+                />
+              </div>
+            </div>
+
+            {/* Delivery Information */}
+            <div className="p-4 bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg">
+              <div className="flex items-start gap-3">
+                <div className="p-1 bg-amber-100 rounded-full">
+                  <Truck className="h-4 w-4 text-amber-600" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="text-sm font-semibold text-amber-800 mb-1">Delivery Information</h4>
+                  <div className="text-sm text-amber-700 space-y-1">
+                    <p>• All orders will take <strong>7-10 business days</strong> to be delivered</p>
+                    <p>• You will receive updates via email and SMS</p>
+                    <p>• Make sure your phone number is active for delivery coordination</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setIsRedeemDialogOpen(false)} 
+                disabled={loading}
+                className="flex-1 sm:flex-none sm:px-6"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleRedemption} 
+                disabled={loading || !redemptionForm.deliveryAddress || !redemptionForm.phoneNumber} 
+                className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <Clock className="h-4 w-4 mr-2 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-4 w-4 mr-2" />
+                    Confirm Redemption
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default RewardsStore;

@@ -1,0 +1,21 @@
+# Backend Dockerfile for Railway
+FROM node:18-alpine
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json ./
+COPY server-package.json ./package.json
+
+# Install dependencies
+RUN npm install
+
+# Copy server files
+COPY server/ ./server/
+COPY tsconfig.server.json ./
+
+# Expose port
+EXPOSE 3001
+
+# Start the server
+CMD ["npm", "run", "mongo-server"]

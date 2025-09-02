@@ -1,0 +1,22 @@
+<!-- This is an SVG placeholder for team member photos -->
+<svg width="400" height="400" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background gradient -->
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#8B5CF6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="400" height="400" fill="url(#bg)"/>
+  
+  <!-- Person icon -->
+  <circle cx="200" cy="160" r="60" fill="rgba(255,255,255,0.3)"/>
+  <path d="M200 180 Q160 220 120 280 L280 280 Q240 220 200 180 Z" fill="rgba(255,255,255,0.3)"/>
+  
+  <!-- Text -->
+  <text x="200" y="320" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="16" font-weight="bold">Photo Coming Soon</text>
+  <text x="200" y="340" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-family="Arial, sans-serif" font-size="12">Team Member</text>
+</svg>
