@@ -35,19 +35,24 @@ const allowedOrigins = [
   'https://www.sru-aiml.dev',     // Future custom domain
   'https://sru-aiml.dev',         // Future custom domain
   'https://www.sruaiml.club',     // SRU AIML Club custom domain
-  'https://sruaiml.club'          // SRU AIML Club custom domain (without www)
+  'https://sruaiml.club',         // SRU AIML Club custom domain (without www)
+  'https://mahesh-ch06.github.io' // GitHub Pages deployment
 ];
 
+// Enhanced CORS configuration
 app.use(cors({
   origin: function (origin, callback) {
     console.log('CORS Origin Request:', origin);
     
     // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
+    if (!origin) {
+      console.log('✅ CORS allowed: No origin (mobile/curl)');
+      return callback(null, true);
+    }
     
     // Check exact matches first
     if (allowedOrigins.indexOf(origin) !== -1) {
-      console.log('✅ CORS allowed:', origin);
+      console.log('✅ CORS allowed (exact match):', origin);
       callback(null, true);
     // Allow any Vercel preview URL for campus-connect-demo-ark2
     } else if (origin && origin.match(/^https:\/\/campus-connect-demo-ark2.*\.vercel\.app$/)) {
@@ -57,13 +62,40 @@ app.use(cors({
     } else if (origin && origin.match(/^https:\/\/sru-aiml.*\.vercel\.app$/)) {
       console.log('✅ CORS allowed (SRU AIML Vercel):', origin);
       callback(null, true);
+    // Allow any GitHub Pages URL for this project
+    } else if (origin && origin.match(/^https:\/\/mahesh-ch06\.github\.io/)) {
+      console.log('✅ CORS allowed (GitHub Pages):', origin);
+      callback(null, true);
+    // For development, be more permissive
+    } else if (process.env.NODE_ENV === 'development' || process.env.NODE_ENV !== 'production') {
+      console.log('✅ CORS allowed (development mode):', origin);
+      callback(null, true);
     } else {
       console.log('❌ CORS blocked origin:', origin);
+      console.log('Allowed origins:', allowedOrigins);
       callback(new Error('Not allowed by CORS'));
     }
   },
-  credentials: true
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  optionsSuccessStatus: 200 // For legacy browser support
 }));
+
+// Additional CORS headers for problematic requests
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.header('Access-Control-Allow-Credentials', 'true');
+  
+  // Handle preflight requests
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(200);
+  } else {
+    next();
+  }
+});
 app.use(express.json());
 
 // MongoDB Connection
