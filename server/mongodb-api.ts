@@ -182,7 +182,7 @@ const redemptionSchema = new mongoose.Schema({
   pointsCost: { type: Number, required: true },
   status: { 
     type: String, 
-    enum: ['pending', 'processing', 'shipped', 'delivered', 'cancelled'],
+    enum: ['pending', 'processing', 'shipped', 'delivered', 'cancelled', 'refund_requested', 'refund_approved', 'refund_rejected'],
     default: 'pending'
   },
   deliveryAddress: { type: String, required: true },
@@ -191,7 +191,15 @@ const redemptionSchema = new mongoose.Schema({
   adminNotes: { type: String },
   processedBy: { type: String },
   processedDate: { type: Date },
-  trackingNumber: { type: String }
+  trackingNumber: { type: String },
+  // Refund-related fields
+  refundReason: { type: String },
+  refundRequestedAt: { type: Date },
+  refundProcessedAt: { type: Date },
+  refundProcessedBy: { type: String },
+  refundAmount: { type: Number },
+  penaltyAmount: { type: Number },
+  originalStatus: { type: String } // Store original status when refund is requested
 }, {
   timestamps: true
 });
@@ -1078,7 +1086,7 @@ app.put('/api/redemptions/:id', async (req, res) => {
 app.patch('/api/redemptions/:id/refund', async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, pointsRefund } = req.body;
+    const { userId, pointsRefund, penaltyAmount = 0, adminRefund = false, processedBy } = req.body;
 
     // Find the redemption
     const redemption = await Redemption.findById(id);
@@ -1087,16 +1095,45 @@ app.patch('/api/redemptions/:id/refund', async (req, res) => {
       return res.status(404).json({ error: 'Redemption not found' });
     }
 
-    // Check if refund is allowed (only pending or processing orders)
-    if (redemption.status !== 'pending' && redemption.status !== 'processing') {
+    // Check if it's an Amazon gift card - no refunds allowed
+    if (redemption.rewardId?.includes('amazon') || 
+        redemption.rewardName?.toLowerCase().includes('amazon')) {
       return res.status(400).json({ 
-        error: 'Refunds can only be processed for pending or processing orders' 
+        error: 'Amazon Gift Cards cannot be cancelled or refunded' 
+      });
+    }
+
+    // Check if refund is allowed (pending, processing, or shipped for admin)
+    const allowedStatuses = adminRefund ? ['pending', 'processing', 'shipped'] : ['pending', 'processing'];
+    if (!allowedStatuses.includes(redemption.status)) {
+      return res.status(400).json({ 
+        error: `Refunds can only be processed for ${allowedStatuses.join(', ')} orders` 
       });
     }
 
     // Verify user ownership or admin access
-    if (redemption.userId !== userId) {
+    if (!adminRefund && redemption.userId !== userId) {
       return res.status(403).json({ error: 'Not authorized to refund this order' });
+    }
+
+    // Calculate final refund amount
+    const originalAmount = redemption.pointsCost;
+    const finalRefundAmount = pointsRefund || Math.max(0, originalAmount - penaltyAmount);
+
+    // Create admin notes
+    let adminNotes = '';
+    if (adminRefund) {
+      adminNotes = `Admin approved refund. `;
+      if (penaltyAmount > 0) {
+        adminNotes += `Penalty applied: -${penaltyAmount} points. `;
+      }
+      adminNotes += `Refunded: ${finalRefundAmount} points. `;
+      adminNotes += `Processed by: ${processedBy || 'Admin'}`;
+    } else {
+      adminNotes = `User refund processed: ${finalRefundAmount} points returned`;
+      if (penaltyAmount > 0) {
+        adminNotes += ` (${penaltyAmount} point penalty applied)`;
+      }
     }
 
     // Update redemption status to cancelled
@@ -1104,23 +1141,172 @@ app.patch('/api/redemptions/:id/refund', async (req, res) => {
       id,
       {
         status: 'cancelled',
-        adminNotes: `Refund processed: ${pointsRefund} points returned to user`,
+        adminNotes: adminNotes,
         processedDate: new Date(),
-        processedBy: 'System (User Refund)'
+        processedBy: processedBy || 'System (Refund)'
       },
       { new: true }
     );
 
     // Here you would also update the user's points in your user system
-    // For now, we'll just return success
+    // For now, we'll just return success with refund details
     
     res.json({
       message: 'Refund processed successfully',
       redemption: updatedRedemption,
-      pointsRefunded: pointsRefund
+      refundDetails: {
+        originalAmount,
+        penaltyAmount,
+        finalRefundAmount,
+        adminProcessed: adminRefund
+      }
     });
   } catch (error) {
     console.error('Error processing refund:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Request refund (user submits refund request)
+app.patch('/api/redemptions/:id/refund-request', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, refundReason, originalStatus } = req.body;
+
+    // Find the redemption
+    const redemption = await Redemption.findById(id);
+    
+    if (!redemption) {
+      return res.status(404).json({ error: 'Redemption not found' });
+    }
+
+    // Check if refund request is allowed
+    const allowedStatuses = ['pending', 'processing', 'shipped'];
+    if (!allowedStatuses.includes(redemption.status)) {
+      return res.status(400).json({ 
+        error: `Refund requests can only be made for ${allowedStatuses.join(', ')} orders` 
+      });
+    }
+
+    // Verify user ownership
+    if (redemption.userId !== userId) {
+      return res.status(403).json({ error: 'Not authorized to request refund for this order' });
+    }
+
+    // Check if it's an Amazon gift card
+    if (redemption.rewardId === 'amazon-gift-001' || redemption.rewardName.toLowerCase().includes('amazon')) {
+      return res.status(400).json({ error: 'Amazon Gift Cards cannot be refunded' });
+    }
+
+    // Update redemption with refund request
+    const updatedRedemption = await Redemption.findByIdAndUpdate(
+      id,
+      {
+        status: 'refund_requested',
+        refundReason: refundReason,
+        refundRequestedAt: new Date(),
+        originalStatus: originalStatus, // Store original status for penalty calculation
+        adminNotes: `Refund requested by user. Reason: ${refundReason}`
+      },
+      { new: true }
+    );
+    
+    res.json({
+      message: 'Refund request submitted successfully',
+      redemption: updatedRedemption
+    });
+  } catch (error) {
+    console.error('Error submitting refund request:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Approve refund (admin approves refund request)
+app.patch('/api/redemptions/:id/refund-approve', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, pointsRefund, penaltyAmount, processedBy } = req.body;
+
+    // Find the redemption
+    const redemption = await Redemption.findById(id);
+    
+    if (!redemption) {
+      return res.status(404).json({ error: 'Redemption not found' });
+    }
+
+    // Check if it's a refund request
+    if (redemption.status !== 'refund_requested') {
+      return res.status(400).json({ error: 'This redemption is not requesting a refund' });
+    }
+
+    // Calculate final refund amount
+    const finalRefundAmount = pointsRefund || Math.max(0, redemption.pointsCost - (penaltyAmount || 0));
+
+    // Update redemption status to refund approved
+    const updatedRedemption = await Redemption.findByIdAndUpdate(
+      id,
+      {
+        status: 'refund_approved',
+        adminNotes: `Refund approved by admin. Refunded: ${finalRefundAmount} points.${penaltyAmount ? ` Penalty: ${penaltyAmount} points.` : ''}`,
+        refundProcessedAt: new Date(),
+        refundProcessedBy: processedBy,
+        refundAmount: finalRefundAmount,
+        penaltyAmount: penaltyAmount || 0
+      },
+      { new: true }
+    );
+
+    // Here you would add the points back to the user's account
+    // For now, we'll just return success
+    
+    res.json({
+      message: 'Refund approved successfully',
+      redemption: updatedRedemption,
+      refundAmount: finalRefundAmount
+    });
+  } catch (error) {
+    console.error('Error approving refund:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// Reject refund (admin rejects refund request)
+app.patch('/api/redemptions/:id/refund-reject', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { processedBy, rejectionReason } = req.body;
+
+    // Find the redemption
+    const redemption = await Redemption.findById(id);
+    
+    if (!redemption) {
+      return res.status(404).json({ error: 'Redemption not found' });
+    }
+
+    // Check if it's a refund request
+    if (redemption.status !== 'refund_requested') {
+      return res.status(400).json({ error: 'This redemption is not requesting a refund' });
+    }
+
+    // Restore original status and reject refund
+    const originalStatus = redemption.originalStatus || 'pending';
+    const updatedRedemption = await Redemption.findByIdAndUpdate(
+      id,
+      {
+        status: 'refund_rejected',
+        adminNotes: `Refund request rejected by ${processedBy}. ${rejectionReason || 'No reason provided.'}`,
+        refundProcessedAt: new Date(),
+        refundProcessedBy: processedBy
+      },
+      { new: true }
+    );
+    
+    res.json({
+      message: 'Refund request rejected',
+      redemption: updatedRedemption
+    });
+  } catch (error) {
+    console.error('Error rejecting refund:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

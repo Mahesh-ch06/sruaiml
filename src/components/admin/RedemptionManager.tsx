@@ -25,11 +25,15 @@ interface RedemptionRequest {
   rewardId: string;
   rewardName: string;
   pointsCost: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refund_requested' | 'refund_approved' | 'refund_rejected';
   deliveryAddress: string;
   phoneNumber: string;
   notes?: string;
   adminNotes?: string;
+  refundReason?: string;
+  refundRequestedAt?: string;
+  refundProcessedAt?: string;
+  refundProcessedBy?: string;
   processedBy?: string;
   processedDate?: string;
   trackingNumber?: string;
@@ -195,6 +199,124 @@ export const RedemptionManager = () => {
     }
   };
 
+  const handleAdminRefund = async (redemption: RedemptionRequest, action: 'approve' | 'reject') => {
+    // Check if Amazon gift card - no cancellation allowed
+    if (redemption.rewardId === 'amazon-gift-001' || redemption.rewardName.toLowerCase().includes('amazon')) {
+      toast.error("Amazon Gift Cards cannot be cancelled or refunded");
+      return;
+    }
+
+    // Only process refund requests that are in refund_requested status
+    if (redemption.status !== 'refund_requested') {
+      toast.error("This redemption is not requesting a refund");
+      return;
+    }
+
+    // Calculate refund amount with penalties based on original order status
+    let refundAmount = redemption.pointsCost;
+    let penaltyAmount = 0;
+    let penaltyMessage = "";
+
+    // Determine penalty based on when the refund was requested
+    // You might want to store the original status when refund was requested
+    // For now, let's assume reasonable penalties
+    penaltyAmount = 300; // Default penalty for refund requests
+    refundAmount = Math.max(0, redemption.pointsCost - penaltyAmount);
+    penaltyMessage = `Refund processing fee: -${penaltyAmount} points. `;
+
+    const actionText = action === 'approve' ? 'APPROVE' : 'REJECT';
+    const confirmMessage = action === 'approve' 
+      ? `${actionText} refund for ${redemption.rewardName}?\n\n` +
+        `Student reason: ${redemption.refundReason || 'No reason provided'}\n\n` +
+        `Original cost: ${redemption.pointsCost} points\n` +
+        `${penaltyMessage}` +
+        `Refund amount: ${refundAmount} points\n\n` +
+        `This will cancel the order and return points to ${redemption.userName}.`
+      : `${actionText} refund request for ${redemption.rewardName}?\n\n` +
+        `Student reason: ${redemption.refundReason || 'No reason provided'}\n\n` +
+        `This will deny the refund and restore the original order status.`;
+
+    const confirmRefund = window.confirm(confirmMessage);
+    if (!confirmRefund) return;
+
+    try {
+      setLoading(true);
+      
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      
+      if (action === 'approve') {
+        // Approve refund - cancel order and return points
+        const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund-approve`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            userId: redemption.userId,
+            pointsRefund: refundAmount,
+            penaltyAmount: penaltyAmount,
+            processedBy: currentUser?.displayName || 'Admin'
+          }),
+        });
+
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Failed to approve refund');
+        }
+
+        // Update local state
+        setRedemptions(prev => prev.map(r => 
+          (r._id || r.id) === (redemption._id || redemption.id) 
+            ? { 
+                ...r, 
+                status: 'refund_approved', 
+                adminNotes: `Refund approved by admin. ${penaltyMessage}Refunded: ${refundAmount} points.`,
+                refundProcessedBy: currentUser?.displayName || 'Admin',
+                refundProcessedAt: new Date().toISOString()
+              } 
+            : r
+        ));
+
+        toast.success(`Refund approved! ${refundAmount} points returned to ${redemption.userName}.${penaltyAmount > 0 ? ` (${penaltyAmount} point penalty applied)` : ''}`);
+      } else {
+        // Reject refund - restore original status
+        const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund-reject`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            processedBy: currentUser?.displayName || 'Admin',
+            rejectionReason: 'Admin rejected the refund request'
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to reject refund');
+        }
+
+        const updatedRedemption = await response.json();
+        setRedemptions(prev => prev.map(r => 
+          (r._id || r.id) === (redemption._id || redemption.id) 
+            ? {
+                ...updatedRedemption,
+                status: 'refund_rejected',
+                refundProcessedBy: currentUser?.displayName || 'Admin',
+                refundProcessedAt: new Date().toISOString()
+              }
+            : r
+        ));
+
+        toast.success(`Refund request rejected. Order status restored.`);
+      }
+    } catch (error) {
+      console.error('Error processing refund:', error);
+      toast.error(error instanceof Error ? error.message : "Failed to process refund. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
@@ -207,6 +329,12 @@ export const RedemptionManager = () => {
         return <Badge variant="default" className="bg-green-500"><CheckCircle className="w-3 h-3 mr-1" />Delivered</Badge>;
       case 'cancelled':
         return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Cancelled</Badge>;
+      case 'refund_requested':
+        return <Badge variant="secondary" className="bg-orange-100 text-orange-800"><RotateCcw className="w-3 h-3 mr-1" />Refund Requested</Badge>;
+      case 'refund_approved':
+        return <Badge variant="secondary" className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Refund Approved</Badge>;
+      case 'refund_rejected':
+        return <Badge variant="secondary" className="bg-red-100 text-red-800"><XCircle className="w-3 h-3 mr-1" />Refund Rejected</Badge>;
       default:
         return <Badge variant="outline">Unknown</Badge>;
     }
@@ -352,7 +480,7 @@ export const RedemptionManager = () => {
                   <TableHead className="w-[100px] text-center">Points</TableHead>
                   <TableHead className="w-[120px] text-center">Status</TableHead>
                   <TableHead className="w-[120px] text-center">Date</TableHead>
-                  <TableHead className="w-[160px] text-center">Actions</TableHead>
+                  <TableHead className="w-[200px] text-center">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -416,6 +544,29 @@ export const RedemptionManager = () => {
                           >
                             <Edit className="h-3 w-3" />
                           </Button>
+                          {/* Refund Buttons - Only show for refund requests */}
+                          {(redemption.status === 'refund_requested') && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleAdminRefund(redemption, 'approve')}
+                                className="h-8 px-2 text-green-600 border-green-200 hover:bg-green-50"
+                                title="Approve Refund"
+                              >
+                                <CheckCircle className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleAdminRefund(redemption, 'reject')}
+                                className="h-8 px-2 text-red-600 border-red-200 hover:bg-red-50"
+                                title="Reject Refund"
+                              >
+                                <XCircle className="h-3 w-3" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

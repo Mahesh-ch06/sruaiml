@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   Gift, Award, ShoppingCart, Clock, CheckCircle, Truck, 
-  Calendar, MapPin, Phone, User, Mail, Package, MessageSquare
+  Calendar, MapPin, Phone, User, Mail, Package, MessageSquare, RotateCcw, XCircle
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useFirebaseAuth";
@@ -36,11 +36,15 @@ interface RedemptionRequest {
   rewardId: string;
   rewardName: string;
   pointsCost: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refund_requested' | 'refund_approved' | 'refund_rejected';
   deliveryAddress: string;
   phoneNumber: string;
   notes?: string;
   adminNotes?: string;
+  refundReason?: string;
+  refundRequestedAt?: string;
+  refundProcessedAt?: string;
+  refundProcessedBy?: string;
   processedBy?: string;
   processedDate?: string;
   trackingNumber?: string;
@@ -314,9 +318,43 @@ export const RewardsStore = () => {
       return;
     }
 
-    // Only allow refunds for pending or processing orders
-    if (redemption.status !== 'pending' && redemption.status !== 'processing') {
-      toast.error("Refunds can only be processed for pending or processing orders");
+    // Check if it's an Amazon gift card - no refunds allowed
+    if (redemption.rewardId === 'amazon-gift-001' || redemption.rewardName.toLowerCase().includes('amazon')) {
+      toast.error("Amazon Gift Cards cannot be cancelled or refunded");
+      return;
+    }
+
+    // Only allow refund requests for pending, processing, or shipped orders
+    if (!['pending', 'processing', 'shipped'].includes(redemption.status)) {
+      toast.error("Refunds can only be requested for pending, processing, or shipped orders");
+      return;
+    }
+
+    // Calculate potential penalty based on current status
+    let penaltyAmount = 0;
+    let penaltyMessage = "";
+    
+    if (redemption.status === 'processing') {
+      penaltyAmount = 300;
+      penaltyMessage = " (300 point processing penalty will apply)";
+    } else if (redemption.status === 'shipped') {
+      penaltyAmount = 1000;
+      penaltyMessage = " (1000 point shipping penalty will apply)";
+    }
+
+    const refundAmount = Math.max(0, redemption.pointsCost - penaltyAmount);
+    
+    // Ask for refund reason
+    const refundReason = window.prompt(
+      `Please provide a reason for requesting a refund for ${redemption.rewardName}:\n\n` +
+      `Original cost: ${redemption.pointsCost} points\n` +
+      `Estimated refund: ${refundAmount} points${penaltyMessage}\n\n` +
+      `Note: Your refund request will be reviewed by an admin.`,
+      ""
+    );
+
+    if (!refundReason || refundReason.trim() === "") {
+      toast.error("Refund reason is required");
       return;
     }
 
@@ -324,46 +362,43 @@ export const RewardsStore = () => {
       setLoading(true);
       
       const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund`, {
+      const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund-request`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           userId: currentUser?.uid,
-          pointsRefund: redemption.pointsCost
+          refundReason: refundReason.trim(),
+          originalStatus: redemption.status
         }),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.error || 'Failed to process refund');
+        throw new Error(error.error || 'Failed to submit refund request');
       }
 
-      // Update local state
+      // Update local state - DO NOT refund points yet
       setRedemptions(prev => prev.map(r => 
         (r._id || r.id) === (redemption._id || redemption.id) 
-          ? { ...r, status: 'cancelled' } 
+          ? { 
+              ...r, 
+              status: 'refund_requested',
+              refundReason: refundReason.trim(),
+              refundRequestedAt: new Date().toISOString()
+            } 
           : r
       ));
 
-      // Restore stock for limited items
-      if (redemption.rewardId && (redemption.rewardId === 'amazon-gift-001' || redemption.rewardId === 'laptop-bag-001')) {
-        setStockCounts(prev => ({
-          ...prev,
-          [redemption.rewardId!]: prev[redemption.rewardId!] + 1
-        }));
-      }
-
-      // Refund points to user profile
-      if (profile) {
-        profile.activityPoints = (profile.activityPoints || 0) + redemption.pointsCost;
-      }
-
-      toast.success(`Refund processed! ${redemption.pointsCost} points have been returned to your account.`);
+      // DO NOT restore stock or refund points - wait for admin approval
+      
+      toast.success(
+        `Refund request submitted successfully! An admin will review your request. You will be notified once it's processed.`
+      );
     } catch (error) {
-      console.error('Error processing refund:', error);
-      toast.error(error instanceof Error ? error.message : "Failed to process refund. Please contact support.");
+      console.error('Error submitting refund request:', error);
+      toast.error(error instanceof Error ? error.message : "Failed to submit refund request. Please contact support.");
     } finally {
       setLoading(false);
     }
@@ -381,6 +416,12 @@ export const RewardsStore = () => {
         return <Badge variant="default" className="bg-green-500"><CheckCircle className="w-3 h-3 mr-1" />Delivered</Badge>;
       case 'cancelled':
         return <Badge variant="destructive">Cancelled</Badge>;
+      case 'refund_requested':
+        return <Badge variant="secondary" className="bg-orange-100 text-orange-800"><RotateCcw className="w-3 h-3 mr-1" />Refund Requested</Badge>;
+      case 'refund_approved':
+        return <Badge variant="secondary" className="bg-green-100 text-green-800"><CheckCircle className="w-3 h-3 mr-1" />Refund Approved</Badge>;
+      case 'refund_rejected':
+        return <Badge variant="secondary" className="bg-red-100 text-red-800"><XCircle className="w-3 h-3 mr-1" />Refund Rejected</Badge>;
       default:
         return <Badge variant="outline">Unknown</Badge>;
     }
@@ -393,6 +434,9 @@ export const RewardsStore = () => {
       case 'shipped': return 2;
       case 'delivered': return 3;
       case 'cancelled': return -1;
+      case 'refund_requested': return -2;
+      case 'refund_approved': return -3;
+      case 'refund_rejected': return -4;
       default: return 0;
     }
   };
@@ -730,7 +774,9 @@ export const RewardsStore = () => {
                     )}
 
                     {/* Refund Button */}
-                    {(redemption.status === 'pending' || redemption.status === 'processing') && (
+                    {(['pending', 'processing', 'shipped'].includes(redemption.status)) && 
+                     redemption.rewardId !== 'amazon-gift-001' && 
+                     !redemption.rewardName.toLowerCase().includes('amazon') && (
                       <div className="pt-3 border-t">
                         <Button
                           onClick={() => handleRefund(redemption)}
@@ -740,7 +786,52 @@ export const RewardsStore = () => {
                           className="w-full text-red-600 border-red-200 hover:bg-red-50"
                         >
                           Request Refund
+                          {redemption.status === 'processing' && (
+                            <span className="ml-1 text-xs">(300pt penalty)</span>
+                          )}
+                          {redemption.status === 'shipped' && (
+                            <span className="ml-1 text-xs">(1000pt penalty)</span>
+                          )}
                         </Button>
+                      </div>
+                    )}
+
+                    {/* Refund Status Info */}
+                    {(redemption.status === 'refund_requested') && (
+                      <div className="pt-3 border-t">
+                        <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+                          <p className="text-sm text-orange-800 font-medium">Refund Request Pending</p>
+                          <p className="text-xs text-orange-600 mt-1">
+                            Your refund request is being reviewed by an admin.
+                          </p>
+                          {redemption.refundReason && (
+                            <p className="text-xs text-orange-600 mt-1">
+                              <strong>Reason:</strong> {redemption.refundReason}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {(redemption.status === 'refund_approved') && (
+                      <div className="pt-3 border-t">
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                          <p className="text-sm text-green-800 font-medium">Refund Approved</p>
+                          <p className="text-xs text-green-600 mt-1">
+                            Your refund has been processed and points have been returned to your account.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {(redemption.status === 'refund_rejected') && (
+                      <div className="pt-3 border-t">
+                        <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                          <p className="text-sm text-red-800 font-medium">Refund Request Rejected</p>
+                          <p className="text-xs text-red-600 mt-1">
+                            Your refund request was not approved. The order remains active.
+                          </p>
+                        </div>
                       </div>
                     )}
                   </div>
