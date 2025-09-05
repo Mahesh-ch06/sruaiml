@@ -23,6 +23,8 @@ interface Reward {
   category: string;
   available: boolean;
   estimatedDelivery: string;
+  stock?: number;
+  isLimited?: boolean;
 }
 
 interface RedemptionRequest {
@@ -53,6 +55,12 @@ export const RewardsStore = () => {
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
   const [loading, setLoading] = useState(false);
+  const [stockCounts, setStockCounts] = useState<{[key: string]: number}>({
+    'amazon-gift-001': 2,
+    'laptop-bag-001': 2
+  });
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [searchTerm, setSearchTerm] = useState<string>('');
   
   const [redemptionForm, setRedemptionForm] = useState({
     deliveryAddress: "",
@@ -84,6 +92,90 @@ export const RewardsStore = () => {
       category: "Certificates",
       available: true,
       estimatedDelivery: "7-10 business days"
+    },
+    {
+      id: "amazon-gift-001",
+      name: "Amazon Gift Card ₹500",
+      description: "Amazon gift card worth ₹500. Perfect for purchasing books, electronics, or any other items from Amazon. Gift card code will be delivered via email within 24 hours of processing.",
+      pointsCost: 10000,
+      image: "/images/rewards/amazon-gift-card.jpg",
+      category: "Gift Cards",
+      available: true,
+      estimatedDelivery: "Email delivery within 24 hours",
+      stock: 2,
+      isLimited: true
+    },
+    {
+      id: "laptop-bag-001",
+      name: "Premium Laptop Bag",
+      description: "High-quality laptop bag with multiple compartments, perfect for students. Fits laptops up to 15.6 inches. Durable and water-resistant material with comfortable shoulder straps.",
+      pointsCost: 15000,
+      image: "/images/rewards/laptop-bag.jpg",
+      category: "Accessories",
+      available: true,
+      estimatedDelivery: "7-14 business days",
+      stock: 2,
+      isLimited: true
+    },
+    {
+      id: "bluetooth-speaker-001",
+      name: "Wireless Bluetooth Speaker",
+      description: "High-quality portable Bluetooth speaker with excellent sound quality. Perfect for music, podcasts, and calls. 8-hour battery life with quick charge feature.",
+      pointsCost: 12000,
+      image: "/images/rewards/bluetooth-speaker.jpg",
+      category: "Electronics",
+      available: true,
+      estimatedDelivery: "7-10 business days"
+    },
+    {
+      id: "water-bottle-001",
+      name: "Insulated Water Bottle",
+      description: "Premium stainless steel water bottle with double-wall insulation. Keeps drinks cold for 24 hours and hot for 12 hours. 750ml capacity with leak-proof design.",
+      pointsCost: 10000,
+      image: "/images/rewards/water-bottle.jpg",
+      category: "Accessories",
+      available: true,
+      estimatedDelivery: "5-7 business days"
+    },
+    {
+      id: "coding-book-001",
+      name: "Programming Books Bundle",
+      description: "Collection of 3 bestselling programming books covering Python, JavaScript, and Data Structures. Perfect for enhancing your coding skills.",
+      pointsCost: 12500,
+      image: "/images/rewards/coding-books.jpg",
+      category: "Books",
+      available: true,
+      estimatedDelivery: "7-10 business days"
+    },
+    {
+      id: "tech-meetup-001",
+      name: "Exclusive Tech Meetup Access",
+      description: "VIP access to monthly tech meetups with industry experts, networking opportunities, and exclusive workshops. Valid for 6 months.",
+      pointsCost: 20000,
+      image: "/images/rewards/tech-meetup.jpg",
+      category: "Events",
+      available: true,
+      estimatedDelivery: "Digital access within 2 hours"
+    },
+    {
+      id: "swag-kit-001",
+      name: "SRUAIML Swag Kit",
+      description: "Official SRUAIML merchandise kit including t-shirt, hoodie, stickers, notebook, and pen. Show your club pride!",
+      pointsCost: 9500,
+      image: "/images/rewards/swag-kit.jpg",
+      category: "Merchandise",
+      available: true,
+      estimatedDelivery: "5-7 business days"
+    },
+    {
+      id: "mentorship-001",
+      name: "1-on-1 Mentorship Session",
+      description: "Personalized 1-hour mentorship session with senior club members or industry professionals. Career guidance, project reviews, and skill development.",
+      pointsCost: 15000,
+      image: "/images/rewards/mentorship.jpg",
+      category: "Services",
+      available: true,
+      estimatedDelivery: "Scheduled within 7 days"
     }
   ];
 
@@ -95,13 +187,26 @@ export const RewardsStore = () => {
     if (!currentUser?.uid) return;
     
     try {
-      const response = await fetch(`/api/redemptions/user/${currentUser.uid}`);
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions`);
       if (response.ok) {
         const data = await response.json();
-        setRedemptions(data);
+        const allRedemptions = data.redemptions || data || [];
+        // Filter redemptions for current user
+        const userRedemptions = allRedemptions.filter((redemption: RedemptionRequest) => 
+          redemption.userId === currentUser.uid
+        );
+        setRedemptions(userRedemptions);
+        if (userRedemptions.length > 0) {
+          toast.success(`✅ ${userRedemptions.length} redemption orders loaded`);
+        }
+      } else {
+        // If no redemptions found, show empty state
+        setRedemptions([]);
       }
     } catch (error) {
-      console.error('Error loading redemptions:', error);
+      // Silently handle error and show empty state
+      setRedemptions([]);
     }
   };
 
@@ -115,8 +220,20 @@ export const RewardsStore = () => {
   };
 
   const handleRedemption = async () => {
-    if (!selectedReward || !redemptionForm.deliveryAddress || !redemptionForm.phoneNumber) {
+    if (!selectedReward || !redemptionForm.phoneNumber) {
       toast.error("Please fill in all required fields");
+      return;
+    }
+
+    // Check stock for limited items
+    if (selectedReward.isLimited && stockCounts[selectedReward.id] <= 0) {
+      toast.error("Sorry, this item is out of stock!");
+      return;
+    }
+
+    // For physical items, delivery address is required
+    if (selectedReward.category !== "Gift Cards" && !redemptionForm.deliveryAddress) {
+      toast.error("Please provide a delivery address");
       return;
     }
 
@@ -136,12 +253,17 @@ export const RewardsStore = () => {
         rewardId: selectedReward.id,
         rewardName: selectedReward.name,
         pointsCost: selectedReward.pointsCost,
-        deliveryAddress: redemptionForm.deliveryAddress,
+        deliveryAddress: selectedReward.category === "Gift Cards" 
+          ? `Email delivery to: ${currentUser.email}` 
+          : redemptionForm.deliveryAddress,
         phoneNumber: redemptionForm.phoneNumber,
-        notes: redemptionForm.notes
+        notes: selectedReward.category === "Gift Cards" 
+          ? `Gift card will be delivered via email. ${redemptionForm.notes}` 
+          : redemptionForm.notes
       };
 
-      const response = await fetch('/api/redemptions', {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -159,6 +281,14 @@ export const RewardsStore = () => {
       // Update local state
       setRedemptions(prev => [newRedemption, ...prev]);
       
+      // Reduce stock for limited items
+      if (selectedReward.isLimited) {
+        setStockCounts(prev => ({
+          ...prev,
+          [selectedReward.id]: Math.max(0, prev[selectedReward.id] - 1)
+        }));
+      }
+      
       // Refresh user profile to update points
       if (profile) {
         profile.activityPoints = (profile.activityPoints || 0) - selectedReward.pointsCost;
@@ -173,6 +303,67 @@ export const RewardsStore = () => {
     } catch (error) {
       console.error('Error processing redemption:', error);
       toast.error(error instanceof Error ? error.message : "Failed to process redemption. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefund = async (redemption: RedemptionRequest) => {
+    if (!redemption.rewardId || !redemption.pointsCost) {
+      toast.error("Cannot process refund - missing redemption data");
+      return;
+    }
+
+    // Only allow refunds for pending or processing orders
+    if (redemption.status !== 'pending' && redemption.status !== 'processing') {
+      toast.error("Refunds can only be processed for pending or processing orders");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: currentUser?.uid,
+          pointsRefund: redemption.pointsCost
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to process refund');
+      }
+
+      // Update local state
+      setRedemptions(prev => prev.map(r => 
+        (r._id || r.id) === (redemption._id || redemption.id) 
+          ? { ...r, status: 'cancelled' } 
+          : r
+      ));
+
+      // Restore stock for limited items
+      if (redemption.rewardId && (redemption.rewardId === 'amazon-gift-001' || redemption.rewardId === 'laptop-bag-001')) {
+        setStockCounts(prev => ({
+          ...prev,
+          [redemption.rewardId!]: prev[redemption.rewardId!] + 1
+        }));
+      }
+
+      // Refund points to user profile
+      if (profile) {
+        profile.activityPoints = (profile.activityPoints || 0) + redemption.pointsCost;
+      }
+
+      toast.success(`Refund processed! ${redemption.pointsCost} points have been returned to your account.`);
+    } catch (error) {
+      console.error('Error processing refund:', error);
+      toast.error(error instanceof Error ? error.message : "Failed to process refund. Please contact support.");
     } finally {
       setLoading(false);
     }
@@ -239,20 +430,82 @@ export const RewardsStore = () => {
         </CardContent>
       </Card>
 
+      {/* Category Filter and Search */}
+      <Card>
+        <CardContent className="p-4 space-y-4">
+          {/* Search Bar */}
+          <div className="flex items-center gap-2">
+            <Input
+              placeholder="Search rewards..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="flex-1"
+            />
+          </div>
+          
+          {/* Category Filter */}
+          <div className="flex flex-wrap gap-2 items-center">
+            <span className="font-medium text-gray-700 mr-2">Filter by category:</span>
+            {['All', ...new Set(rewards.map(r => r.category))].map((category) => (
+              <Button
+                key={category}
+                variant={selectedCategory === category ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCategory(category)}
+                className="text-xs"
+              >
+                {category}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Available Rewards */}
       <div>
-        <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <Gift className="h-5 w-5" />
-          Available Rewards
-        </h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-xl font-semibold flex items-center gap-2">
+            <Gift className="h-5 w-5" />
+            Available Rewards
+            {selectedCategory !== 'All' && (
+              <Badge variant="secondary" className="ml-2">{selectedCategory}</Badge>
+            )}
+          </h3>
+          <p className="text-sm text-gray-500">
+            {rewards.filter(reward => {
+              const matchesCategory = selectedCategory === 'All' || reward.category === selectedCategory;
+              const matchesSearch = searchTerm === '' || 
+                reward.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                reward.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                reward.category.toLowerCase().includes(searchTerm.toLowerCase());
+              return matchesCategory && matchesSearch;
+            }).length} rewards found
+          </p>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {rewards.map((reward) => (
+          {rewards
+            .filter(reward => {
+              const matchesCategory = selectedCategory === 'All' || reward.category === selectedCategory;
+              const matchesSearch = searchTerm === '' || 
+                reward.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                reward.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                reward.category.toLowerCase().includes(searchTerm.toLowerCase());
+              return matchesCategory && matchesSearch;
+            })
+            .map((reward) => (
             <Card key={reward.id} className="hover:shadow-lg transition-shadow">
               <CardHeader>
                 <div className="w-full h-48 bg-gray-100 rounded-lg flex items-center justify-center mb-4">
                   <Package className="h-16 w-16 text-gray-400" />
                 </div>
-                <CardTitle className="text-lg">{reward.name}</CardTitle>
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-lg">{reward.name}</CardTitle>
+                  {reward.isLimited && (
+                    <Badge variant={stockCounts[reward.id] > 0 ? "secondary" : "destructive"} className="text-xs">
+                      {stockCounts[reward.id] > 0 ? `${stockCounts[reward.id]} left` : 'Out of Stock'}
+                    </Badge>
+                  )}
+                </div>
                 <Badge variant="outline" className="w-fit">{reward.category}</Badge>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -272,11 +525,17 @@ export const RewardsStore = () => {
 
                 <Button
                   onClick={() => handleRedeemClick(reward)}
-                  disabled={userPoints < reward.pointsCost || !reward.available}
+                  disabled={
+                    userPoints < reward.pointsCost || 
+                    !reward.available || 
+                    (reward.isLimited && stockCounts[reward.id] <= 0)
+                  }
                   className="w-full"
-                  variant={userPoints >= reward.pointsCost ? "default" : "secondary"}
+                  variant={userPoints >= reward.pointsCost && (!reward.isLimited || stockCounts[reward.id] > 0) ? "default" : "secondary"}
                 >
-                  {userPoints >= reward.pointsCost ? (
+                  {reward.isLimited && stockCounts[reward.id] <= 0 ? (
+                    "Out of Stock"
+                  ) : userPoints >= reward.pointsCost ? (
                     <>
                       <ShoppingCart className="h-4 w-4 mr-2" />
                       Redeem Now
@@ -469,6 +728,21 @@ export const RewardsStore = () => {
                         </div>
                       </div>
                     )}
+
+                    {/* Refund Button */}
+                    {(redemption.status === 'pending' || redemption.status === 'processing') && (
+                      <div className="pt-3 border-t">
+                        <Button
+                          onClick={() => handleRefund(redemption)}
+                          disabled={loading}
+                          variant="outline"
+                          size="sm"
+                          className="w-full text-red-600 border-red-200 hover:bg-red-50"
+                        >
+                          Request Refund
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -534,20 +808,52 @@ export const RewardsStore = () => {
 
             {/* Form Fields */}
             <div className="space-y-5">
-              <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
-                  <MapPin className="h-4 w-4" />
-                  Delivery Address <span className="text-red-500">*</span>
-                </Label>
-                <Textarea
-                  placeholder="Room number: 356&#10;Hostel/Building name&#10;Campus details, College name"
-                  value={redemptionForm.deliveryAddress}
-                  onChange={(e) => setRedemptionForm(prev => ({ ...prev, deliveryAddress: e.target.value }))}
-                  rows={4}
-                  className="resize-none text-sm"
-                />
-                <p className="text-xs text-gray-500">Please provide complete address including room number, building, and campus details.</p>
-              </div>
+              {/* Conditional rendering based on reward category */}
+              {selectedReward?.category === "Gift Cards" ? (
+                // For Gift Cards - Email delivery
+                <>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <div className="flex items-center gap-2 text-blue-800 mb-2">
+                      <Mail className="h-4 w-4" />
+                      <span className="font-medium">Email Delivery</span>
+                    </div>
+                    <p className="text-sm text-blue-700">
+                      This gift card will be delivered to your registered email address within 24 hours of processing.
+                      No physical delivery address required.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                      <Mail className="h-4 w-4" />
+                      Email Address (Auto-filled)
+                    </Label>
+                    <Input
+                      type="email"
+                      value={currentUser?.email || ""}
+                      disabled
+                      className="bg-gray-50 text-gray-600"
+                    />
+                    <p className="text-xs text-gray-500">Gift card code will be sent to this email address.</p>
+                  </div>
+                </>
+              ) : (
+                // For Physical Items - Address delivery
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                    <MapPin className="h-4 w-4" />
+                    Delivery Address <span className="text-red-500">*</span>
+                  </Label>
+                  <Textarea
+                    placeholder="Room number: 356&#10;Hostel/Building name&#10;Campus details, College name"
+                    value={redemptionForm.deliveryAddress}
+                    onChange={(e) => setRedemptionForm(prev => ({ ...prev, deliveryAddress: e.target.value }))}
+                    rows={4}
+                    className="resize-none text-sm"
+                  />
+                  <p className="text-xs text-gray-500">Please provide complete address including room number, building, and campus details.</p>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-1">
@@ -583,14 +889,30 @@ export const RewardsStore = () => {
             <div className="p-4 bg-gradient-to-br from-amber-50 to-yellow-50 border border-amber-200 rounded-lg">
               <div className="flex items-start gap-3">
                 <div className="p-1 bg-amber-100 rounded-full">
-                  <Truck className="h-4 w-4 text-amber-600" />
+                  {selectedReward?.category === "Gift Cards" ? (
+                    <Mail className="h-4 w-4 text-amber-600" />
+                  ) : (
+                    <Truck className="h-4 w-4 text-amber-600" />
+                  )}
                 </div>
                 <div className="flex-1">
-                  <h4 className="text-sm font-semibold text-amber-800 mb-1">Delivery Information</h4>
+                  <h4 className="text-sm font-semibold text-amber-800 mb-1">
+                    {selectedReward?.category === "Gift Cards" ? "Email Delivery Information" : "Delivery Information"}
+                  </h4>
                   <div className="text-sm text-amber-700 space-y-1">
-                    <p>• All orders will take <strong>7-10 business days</strong> to be delivered</p>
-                    <p>• You will receive updates via email and SMS</p>
-                    <p>• Make sure your phone number is active for delivery coordination</p>
+                    {selectedReward?.category === "Gift Cards" ? (
+                      <>
+                        <p>• Gift card code will be sent to your email within <strong>24 hours</strong></p>
+                        <p>• Check your inbox and spam folder for the gift card email</p>
+                        <p>• Contact support if you don't receive it within 48 hours</p>
+                      </>
+                    ) : (
+                      <>
+                        <p>• Physical delivery will take <strong>{selectedReward?.estimatedDelivery || "7-10 business days"}</strong></p>
+                        <p>• You will receive updates via email and SMS</p>
+                        <p>• Make sure your phone number is active for delivery coordination</p>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -608,7 +930,8 @@ export const RewardsStore = () => {
               </Button>
               <Button 
                 onClick={handleRedemption} 
-                disabled={loading || !redemptionForm.deliveryAddress || !redemptionForm.phoneNumber} 
+                disabled={loading || !redemptionForm.phoneNumber || 
+                  (selectedReward?.category !== "Gift Cards" && !redemptionForm.deliveryAddress)} 
                 className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50"
               >
                 {loading ? (

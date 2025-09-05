@@ -42,10 +42,7 @@ export const NewProfilePage = () => {
   const dailyClaimStatus = getDailyClaimStatus();
 
   const handleQuickPointsEarn = async (points: number, reason: string, claimType: 'checkIn' | 'profileView' | 'activity' | 'event') => {
-    try {
-      console.log('Daily claim status:', dailyClaimStatus);
-      console.log('Attempting to claim:', claimType, 'Can claim:', dailyClaimStatus[claimType]);
-      
+    try {      
       // Check if already claimed (canClaimDaily returns false when already claimed)
       if (!dailyClaimStatus[claimType]) {
         toast.info('You have already claimed this reward today!');
@@ -64,7 +61,6 @@ export const NewProfilePage = () => {
         toast.error('Failed to earn points. Please try again.');
       }
     } catch (error) {
-      console.error('Error claiming daily reward:', error);
       toast.dismiss('claim-loading');
       toast.error('An error occurred. Please try again.');
     }
@@ -90,7 +86,6 @@ export const NewProfilePage = () => {
         toast.error('Failed to earn points. Please try again.');
       }
     } catch (error) {
-      console.error('Error claiming one-time reward:', error);
       toast.dismiss('claim-loading');
       toast.error('An error occurred. Please try again.');
     }

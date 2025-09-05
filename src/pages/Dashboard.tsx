@@ -88,8 +88,9 @@ const Dashboard = () => {
       // Set available events (all events for other sections)
       setAvailableEvents(events);
     } catch (error) {
-      console.error('Error fetching upcoming events:', error);
-      toast.error('Failed to load events');
+      // Silently handle error and set empty arrays
+      setUpcomingEvents([]);
+      setAvailableEvents([]);
     } finally {
       setLoadingUpcomingEvents(false);
       setLoadingEvents(false);
@@ -224,7 +225,7 @@ const Dashboard = () => {
           </div>
           
           <div className="flex items-center space-x-1 sm:space-x-4">
-            <NotificationBell onNotificationUpdate={() => console.log("Notification updated!")} />
+            <NotificationBell onNotificationUpdate={() => {}} />
             
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

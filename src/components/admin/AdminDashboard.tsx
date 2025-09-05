@@ -195,21 +195,16 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
 
   const loadUsers = useCallback(async () => {
     try {
-      console.log('Loading users for admin dashboard...');
       const allUsers = await ProfileService.getAllProfilesAdmin();
-      console.log('Loaded users:', allUsers);
-      console.log('Number of users:', allUsers?.length || 0);
       
       if (Array.isArray(allUsers)) {
         setUsers(allUsers);
         toast.success(`Loaded ${allUsers.length} users successfully`);
       } else {
-        console.error('Users data is not an array:', allUsers);
         toast.error("Invalid user data received");
         setUsers([]);
       }
     } catch (error) {
-      console.error("Error loading users:", error);
       toast.error(`Failed to load users: ${error instanceof Error ? error.message : 'Unknown error'}`);
       setUsers([]);
     } finally {
@@ -1481,7 +1476,10 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    if (!dateString) return 'No date';
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Invalid date';
+    return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric'
@@ -1489,7 +1487,10 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
   };
 
   const formatTime = (dateString) => {
-    return new Date(dateString).toLocaleTimeString('en-US', {
+    if (!dateString) return 'No time';
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Invalid time';
+    return date.toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit'
     });

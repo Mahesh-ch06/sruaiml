@@ -11,14 +11,14 @@ interface Event {
   title: string;
   description: string;
   category: string;
-  startDate: string;
-  endDate: string;
-  venue: string;
-  organizer: string;
+  date: string; // Changed from startDate
+  time: string; // Added time field
+  location: string; // Changed from venue  
   maxParticipants: number;
-  registeredParticipants: any[];
+  currentParticipants: number; // Changed from registeredParticipants
   registrationLink?: string;
-  status: string;
+  createdBy: string; // Changed from organizer
+  isActive: boolean; // Changed from status
 }
 
 interface EventsAndClubsPageProps {
@@ -166,20 +166,20 @@ export const EventsAndClubsPage = ({ userRole, onNavigateToAdmin }: EventsAndClu
                   <div className="space-y-2">
                     <div className="flex items-center space-x-2 text-sm">
                       <Calendar className="h-4 w-4 text-primary" />
-                      <span>{formatDate(event.startDate)}</span>
+                      <span>{formatDate(event.date)}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-sm">
                       <Clock className="h-4 w-4 text-primary" />
-                      <span>{formatTime(event.startDate)}</span>
+                      <span>{event.time}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-sm">
                       <MapPin className="h-4 w-4 text-primary" />
-                      <span>{event.venue}</span>
+                      <span>{event.location}</span>
                     </div>
                     <div className="flex items-center space-x-2 text-sm">
                       <Users className="h-4 w-4 text-primary" />
                       <span>
-                        {event.registeredParticipants?.length || 0}
+                        {event.currentParticipants || 0}
                         {event.maxParticipants ? `/${event.maxParticipants}` : ''} registered
                       </span>
                     </div>
@@ -191,7 +191,7 @@ export const EventsAndClubsPage = ({ userRole, onNavigateToAdmin }: EventsAndClu
                       onClick={() => handleRegister(event)}
                       disabled={
                         event.maxParticipants && 
-                        event.registeredParticipants?.length >= event.maxParticipants
+                        event.currentParticipants >= event.maxParticipants
                       }
                     >
                       {event.registrationLink ? (

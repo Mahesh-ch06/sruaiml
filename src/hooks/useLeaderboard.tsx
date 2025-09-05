@@ -23,11 +23,15 @@ export const useLeaderboard = () => {
   const [currentUserRank, setCurrentUserRank] = useState<number | null>(null);
   const [currentUserData, setCurrentUserData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { currentUser } = useAuth();
 
   useEffect(() => {
     const loadLeaderboard = async () => {
       try {
+        setLoading(true);
+        setError(null);
+        
         // Get all profiles from MongoProfileService
         const allProfiles = await MongoProfileService.getAllProfiles();
         
@@ -59,7 +63,7 @@ export const useLeaderboard = () => {
           }
         }
       } catch (error) {
-        console.error('Error loading leaderboard:', error);
+        setError('Failed to load leaderboard data');
       } finally {
         setLoading(false);
       }
@@ -72,6 +76,7 @@ export const useLeaderboard = () => {
     leaderboardUsers,
     currentUserRank,
     currentUserData,
-    loading
+    loading,
+    error
   };
 };

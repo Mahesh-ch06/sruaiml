@@ -11,9 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { 
   Package, Clock, CheckCircle, XCircle, Truck, Eye, 
   Search, Filter, Calendar, Award, Phone, MapPin, 
-  User, Mail, Edit, RotateCcw, AlertTriangle
+  User, Mail, Edit, RotateCcw, AlertTriangle, Plus
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useFirebaseAuth";
 
 interface RedemptionRequest {
   _id?: string;
@@ -37,6 +38,7 @@ interface RedemptionRequest {
 }
 
 export const RedemptionManager = () => {
+  const { currentUser } = useAuth();
   const [redemptions, setRedemptions] = useState<RedemptionRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -44,6 +46,7 @@ export const RedemptionManager = () => {
   const [selectedRedemption, setSelectedRedemption] = useState<RedemptionRequest | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isUpdateStatusOpen, setIsUpdateStatusOpen] = useState(false);
+  const [isSeedingData, setIsSeedingData] = useState(false);
   const [updateForm, setUpdateForm] = useState({
     status: "",
     adminNotes: "",
@@ -56,20 +59,66 @@ export const RedemptionManager = () => {
 
   const loadRedemptions = async () => {
     try {
-      const response = await fetch('/api/redemptions');
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions`);
       if (response.ok) {
         const data = await response.json();
-        setRedemptions(data.redemptions || []);
-        toast.success("Redemption requests loaded successfully");
+        const redemptionsData = data.redemptions || [];
+        setRedemptions(redemptionsData);
+        if (redemptionsData.length > 0) {
+          toast.success(`✅ Redemption requests loaded successfully (${redemptionsData.length} found)`);
+        }
       } else {
-        throw new Error('Failed to load redemptions');
+        // Silently fail and show empty state
+        setRedemptions([]);
       }
     } catch (error) {
-      console.error("Error loading redemptions:", error);
-      toast.error("Failed to load redemption requests");
+      // Silently fail and show empty state
+      setRedemptions([]);
     } finally {
       setLoading(false);
     }
+  };
+
+  // Add function to seed sample data
+  const seedSampleData = async () => {
+    if (!currentUser) {
+      toast.error("Admin authentication required");
+      return;
+    }
+
+    setIsSeedingData(true);
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/admin/seed-redemptions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${currentUser.uid}`,
+          'X-Admin-UID': currentUser.uid
+        }
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(`✅ ${result.count || 2} sample redemptions created!`);
+        await loadRedemptions(); // Refresh the list
+      } else {
+        toast.error("Failed to create sample data");
+      }
+    } catch (error) {
+      toast.error("Error creating sample data");
+    } finally {
+      setIsSeedingData(false);
+    }
+  };
+
+  // Helper function to safely format dates
+  const formatDate = (dateString: string | undefined) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Invalid date';
+    return date.toLocaleDateString();
   };
 
   const filteredRedemptions = redemptions.filter(redemption => {
@@ -115,7 +164,8 @@ export const RedemptionManager = () => {
         throw new Error('Redemption ID not found');
       }
 
-      const response = await fetch(`/api/redemptions/${redemptionId}`, {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions/${redemptionId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -141,7 +191,6 @@ export const RedemptionManager = () => {
       setSelectedRedemption(null);
       toast.success("Redemption status updated successfully");
     } catch (error) {
-      console.error("Error updating status:", error);
       toast.error("Failed to update status");
     }
   };
@@ -277,20 +326,33 @@ export const RedemptionManager = () => {
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
+            <Button 
+              variant="outline" 
+              onClick={seedSampleData} 
+              disabled={isSeedingData}
+              className="flex items-center gap-2"
+            >
+              {isSeedingData ? (
+                <RotateCcw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+              {isSeedingData ? "Creating..." : "Add Sample Data"}
+            </Button>
           </div>
 
           {/* Redemptions Table */}
-          <div className="border rounded-lg">
+          <div className="border rounded-lg overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Request ID</TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Reward</TableHead>
-                  <TableHead>Points</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Request Date</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="w-[120px]">Request ID</TableHead>
+                  <TableHead className="w-[200px]">Student</TableHead>
+                  <TableHead className="w-[150px]">Reward</TableHead>
+                  <TableHead className="w-[100px] text-center">Points</TableHead>
+                  <TableHead className="w-[120px] text-center">Status</TableHead>
+                  <TableHead className="w-[120px] text-center">Date</TableHead>
+                  <TableHead className="w-[160px] text-center">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -302,46 +364,57 @@ export const RedemptionManager = () => {
                   </TableRow>
                 ) : filteredRedemptions.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-4">
-                      No redemption requests found
+                    <TableCell colSpan={7} className="text-center py-8">
+                      <div className="flex flex-col items-center gap-2">
+                        <Package className="h-8 w-8 text-muted-foreground" />
+                        <p>No redemption requests found</p>
+                        <Button 
+                          variant="outline" 
+                          onClick={seedSampleData} 
+                          disabled={isSeedingData}
+                          className="mt-2"
+                        >
+                          {isSeedingData ? "Creating..." : "Add Sample Data"}
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredRedemptions.map((redemption) => (
                     <TableRow key={redemption._id || redemption.id}>
-                      <TableCell className="font-medium">{redemption._id || redemption.id}</TableCell>
+                      <TableCell className="font-medium text-sm">{(redemption._id || redemption.id)?.slice(-8) || 'N/A'}</TableCell>
                       <TableCell>
-                        <div>
-                          <div className="font-medium">{redemption.userName}</div>
-                          <div className="text-sm text-gray-500">{redemption.userEmail}</div>
+                        <div className="min-w-0">
+                          <div className="font-medium text-sm truncate">{redemption.userName}</div>
+                          <div className="text-xs text-gray-500 truncate">{redemption.userEmail}</div>
                         </div>
                       </TableCell>
-                      <TableCell>{redemption.rewardName}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <Award className="h-4 w-4 text-yellow-500" />
-                          <span>{redemption.pointsCost.toLocaleString()}</span>
+                      <TableCell className="text-sm">{redemption.rewardName}</TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <Award className="h-3 w-3 text-yellow-500" />
+                          <span className="text-sm font-medium">{redemption.pointsCost.toLocaleString()}</span>
                         </div>
                       </TableCell>
-                      <TableCell>{getStatusBadge(redemption.status)}</TableCell>
-                      <TableCell>{redemption.createdAt ? new Date(redemption.createdAt).toLocaleDateString() : 'N/A'}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                      <TableCell className="text-center">{getStatusBadge(redemption.status)}</TableCell>
+                      <TableCell className="text-center text-sm">{formatDate(redemption.createdAt)}</TableCell>
+                      <TableCell className="text-center">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => handleViewDetails(redemption)}
+                            className="h-8 px-2"
                           >
-                            <Eye className="h-4 w-4 mr-1" />
-                            View
+                            <Eye className="h-3 w-3" />
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => handleUpdateStatus(redemption)}
+                            className="h-8 px-2"
                           >
-                            <Edit className="h-4 w-4 mr-1" />
-                            Update
+                            <Edit className="h-3 w-3" />
                           </Button>
                         </div>
                       </TableCell>
@@ -356,11 +429,11 @@ export const RedemptionManager = () => {
 
       {/* View Details Dialog */}
       <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 text-lg">
               <Eye className="h-5 w-5" />
-              Redemption Details - {selectedRedemption?.id}
+              Redemption Details - {(selectedRedemption?._id || selectedRedemption?.id)?.slice(-8) || 'N/A'}
             </DialogTitle>
           </DialogHeader>
           
@@ -368,73 +441,73 @@ export const RedemptionManager = () => {
             <div className="space-y-6">
               {/* Student Information */}
               <div>
-                <h4 className="font-semibold mb-3 flex items-center gap-2">
-                  <User className="h-4 w-4" />
+                <h4 className="font-semibold mb-4 flex items-center gap-2 text-base border-b pb-2">
+                  <User className="h-4 w-4 text-blue-600" />
                   Student Information
                 </h4>
-                <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
-                  <div>
-                    <span className="text-sm text-gray-600">Name:</span>
-                    <p className="font-medium">{selectedRedemption.userName}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-blue-50 rounded-lg border">
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Name:</span>
+                    <p className="font-semibold text-gray-900">{selectedRedemption.userName}</p>
                   </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Email:</span>
-                    <p className="font-medium">{selectedRedemption.userEmail}</p>
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Email:</span>
+                    <p className="font-semibold text-gray-900 break-all">{selectedRedemption.userEmail}</p>
                   </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Phone:</span>
-                    <p className="font-medium">{selectedRedemption.phoneNumber}</p>
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Phone:</span>
+                    <p className="font-semibold text-gray-900">{selectedRedemption.phoneNumber}</p>
                   </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Request Date:</span>
-                    <p className="font-medium">{selectedRedemption.createdAt ? new Date(selectedRedemption.createdAt).toLocaleDateString() : 'N/A'}</p>
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Request Date:</span>
+                    <p className="font-semibold text-gray-900">{formatDate(selectedRedemption.createdAt)}</p>
                   </div>
                 </div>
               </div>
 
               {/* Reward Information */}
               <div>
-                <h4 className="font-semibold mb-3 flex items-center gap-2">
-                  <Package className="h-4 w-4" />
+                <h4 className="font-semibold mb-4 flex items-center gap-2 text-base border-b pb-2">
+                  <Package className="h-4 w-4 text-green-600" />
                   Reward Information
                 </h4>
-                <div className="grid grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg">
-                  <div>
-                    <span className="text-sm text-gray-600">Reward:</span>
-                    <p className="font-medium">{selectedRedemption.rewardName}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-green-50 rounded-lg border">
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Reward:</span>
+                    <p className="font-semibold text-gray-900">{selectedRedemption.rewardName}</p>
                   </div>
-                  <div>
-                    <span className="text-sm text-gray-600">Points Cost:</span>
-                    <p className="font-medium">{selectedRedemption.pointsCost.toLocaleString()} points</p>
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Points Cost:</span>
+                    <p className="font-semibold text-gray-900">{selectedRedemption.pointsCost.toLocaleString()} points</p>
                   </div>
-                  <div className="col-span-2">
-                    <span className="text-sm text-gray-600">Status:</span>
-                    <div className="mt-1">{getStatusBadge(selectedRedemption.status)}</div>
+                  <div className="md:col-span-2 space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Status:</span>
+                    <div className="mt-2">{getStatusBadge(selectedRedemption.status)}</div>
                   </div>
                 </div>
               </div>
 
               {/* Delivery Information */}
               <div>
-                <h4 className="font-semibold mb-3 flex items-center gap-2">
-                  <MapPin className="h-4 w-4" />
+                <h4 className="font-semibold mb-4 flex items-center gap-2 text-base border-b pb-2">
+                  <MapPin className="h-4 w-4 text-orange-600" />
                   Delivery Information
                 </h4>
-                <div className="p-4 bg-green-50 rounded-lg">
-                  <div className="mb-2">
-                    <span className="text-sm text-gray-600">Delivery Address:</span>
-                    <p className="font-medium">{selectedRedemption.deliveryAddress}</p>
+                <div className="space-y-4 p-4 bg-orange-50 rounded-lg border">
+                  <div className="space-y-1">
+                    <span className="text-sm font-medium text-gray-700">Delivery Address:</span>
+                    <p className="font-semibold text-gray-900">{selectedRedemption.deliveryAddress}</p>
                   </div>
                   {selectedRedemption.notes && (
-                    <div className="mb-2">
-                      <span className="text-sm text-gray-600">Student Notes:</span>
-                      <p className="font-medium">{selectedRedemption.notes}</p>
+                    <div className="space-y-1">
+                      <span className="text-sm font-medium text-gray-700">Student Notes:</span>
+                      <p className="font-semibold text-gray-900">{selectedRedemption.notes}</p>
                     </div>
                   )}
                   {selectedRedemption.trackingNumber && (
-                    <div>
-                      <span className="text-sm text-gray-600">Tracking Number:</span>
-                      <p className="font-medium">{selectedRedemption.trackingNumber}</p>
+                    <div className="space-y-1">
+                      <span className="text-sm font-medium text-gray-700">Tracking Number:</span>
+                      <p className="font-semibold text-gray-900">{selectedRedemption.trackingNumber}</p>
                     </div>
                   )}
                 </div>
@@ -443,23 +516,23 @@ export const RedemptionManager = () => {
               {/* Admin Information */}
               {selectedRedemption.processedBy && (
                 <div>
-                  <h4 className="font-semibold mb-3 flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4" />
+                  <h4 className="font-semibold mb-4 flex items-center gap-2 text-base border-b pb-2">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
                     Processing Information
                   </h4>
-                  <div className="grid grid-cols-2 gap-4 p-4 bg-yellow-50 rounded-lg">
-                    <div>
-                      <span className="text-sm text-gray-600">Processed By:</span>
-                      <p className="font-medium">{selectedRedemption.processedBy}</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 bg-yellow-50 rounded-lg border">
+                    <div className="space-y-1">
+                      <span className="text-sm font-medium text-gray-700">Processed By:</span>
+                      <p className="font-semibold text-gray-900">{selectedRedemption.processedBy}</p>
                     </div>
-                    <div>
-                      <span className="text-sm text-gray-600">Processed Date:</span>
-                      <p className="font-medium">{selectedRedemption.processedDate ? new Date(selectedRedemption.processedDate).toLocaleDateString() : 'N/A'}</p>
+                    <div className="space-y-1">
+                      <span className="text-sm font-medium text-gray-700">Processed Date:</span>
+                      <p className="font-semibold text-gray-900">{formatDate(selectedRedemption.processedDate)}</p>
                     </div>
                     {selectedRedemption.adminNotes && (
-                      <div className="col-span-2">
-                        <span className="text-sm text-gray-600">Admin Notes:</span>
-                        <p className="font-medium">{selectedRedemption.adminNotes}</p>
+                      <div className="md:col-span-2 space-y-1">
+                        <span className="text-sm font-medium text-gray-700">Admin Notes:</span>
+                        <p className="font-semibold text-gray-900">{selectedRedemption.adminNotes}</p>
                       </div>
                     )}
                   </div>

@@ -47,12 +47,6 @@ export class MongoProfileService {
   private static async apiCall(endpoint: string, options: RequestInit = {}): Promise<any> {
     // Use full URL in production, /api prefix for local development proxy
     const url = this.baseUrl ? `${this.baseUrl}/api${endpoint}` : `/api${endpoint}`;
-    console.log('API Call:', url); // Debug logging
-    console.log('Environment:', {
-      hostname: window.location.hostname,
-      baseUrl: this.baseUrl,
-      isProduction: this.baseUrl !== ''
-    });
     
     try {
       const response = await fetch(url, {
@@ -63,27 +57,21 @@ export class MongoProfileService {
         ...options,
       });
 
-      console.log('API Response Status:', response.status); // Debug logging
-
       if (!response.ok) {
         let errorData;
         try {
           errorData = await response.text();
-          console.log('API Error Response:', errorData); // Debug logging
           // Try to parse as JSON
           errorData = JSON.parse(errorData);
         } catch (parseError) {
-          console.log('API Error (Raw):', errorData); // Debug logging
           errorData = { error: `HTTP ${response.status}: ${errorData || 'Unknown error'}` };
         }
         throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
 
       const data = await response.json();
-      console.log('API Success Response:', data); // Debug logging
       return data;
     } catch (error) {
-      console.error('API Call Failed:', error); // Debug logging
       throw error;
     }
   }

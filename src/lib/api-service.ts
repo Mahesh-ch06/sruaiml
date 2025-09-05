@@ -58,7 +58,6 @@ export class EventApiService {
       setCachedData(cacheKey, data);
       return data;
     } catch (error) {
-      console.error('Error fetching events:', error);
       // Return cached data if available, otherwise return empty array
       return getCachedData(cacheKey) || [];
     }
@@ -76,7 +75,6 @@ export class EventApiService {
       const response = await throttledFetch(`${API_BASE_URL}/events?upcoming=true&limit=${limit}`);
       
       if (response.status === 429) {
-        console.warn('Rate limited. Using cached data or returning empty array.');
         return getCachedData(cacheKey) || [];
       }
       
@@ -88,7 +86,6 @@ export class EventApiService {
       setCachedData(cacheKey, data);
       return data;
     } catch (error) {
-      console.error('Error fetching upcoming events:', error);
       // Return cached data if available, otherwise return empty array
       return getCachedData(cacheKey) || [];
     }

@@ -194,7 +194,6 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
       let realUsers: User[] = [];
       try {
         const allProfiles = await ProfileService.getAllProfilesAdmin();
-        console.log('Raw profiles from API:', allProfiles); // Debug log
         
         realUsers = allProfiles.map((profile: any) => {
           // Map department properly
@@ -215,8 +214,6 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
             status = 'active';
           }
           
-          console.log(`User ${profile.name}: status = ${status}, raw status = ${profile.status}`); // Debug log
-          
           return {
             id: profile.uid || profile.id,
             name: profile.name || profile.fullName || profile.displayName || 'Unknown User',
@@ -231,14 +228,11 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
           };
         });
         
-        console.log('Mapped users:', realUsers); // Debug log
-        
         if (realUsers.length > 0) {
           setUsers(realUsers);
           return;
         }
       } catch (apiError) {
-        console.log("API not available, using mock data:", apiError);
       }
       
       // Fallback to enhanced mock data if API fails
