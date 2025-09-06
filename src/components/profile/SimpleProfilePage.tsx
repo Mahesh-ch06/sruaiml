@@ -38,16 +38,25 @@ export const NewProfilePage = () => {
   const { currentUser: user } = useAuth();
   const { profile, loading, activityHistory, addActivityPoints, getDailyClaimStatus, updateProfile } = useEnhancedUserProfile();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [claimingStates, setClaimingStates] = useState<{[key: string]: boolean}>({});
   
   const dailyClaimStatus = getDailyClaimStatus();
 
   const handleQuickPointsEarn = async (points: number, reason: string, claimType: 'checkIn' | 'profileView' | 'activity' | 'event') => {
     try {      
+      // Prevent multiple clicks by checking if already processing this claim type
+      if (claimingStates[claimType]) {
+        return;
+      }
+
       // Check if already claimed (canClaimDaily returns false when already claimed)
       if (!dailyClaimStatus[claimType]) {
         toast.info('You have already claimed this reward today!');
         return;
       }
+
+      // Set claiming state to prevent multiple submissions
+      setClaimingStates(prev => ({ ...prev, [claimType]: true }));
 
       toast.loading('Claiming reward...', { id: 'claim-loading' });
       
@@ -63,16 +72,27 @@ export const NewProfilePage = () => {
     } catch (error) {
       toast.dismiss('claim-loading');
       toast.error('An error occurred. Please try again.');
+    } finally {
+      // Reset claiming state after request completes (success or failure)
+      setClaimingStates(prev => ({ ...prev, [claimType]: false }));
     }
   };
 
   const handleOneTimeReward = async (points: number, reason: string) => {
     try {
+      // Prevent multiple clicks by checking if already processing this reward
+      if (claimingStates[reason]) {
+        return;
+      }
+
       // Check if already claimed by looking at activity history
       if (activityHistory.some(activity => activity.reason === reason)) {
         toast.info('You have already claimed this one-time reward!');
         return;
       }
+
+      // Set claiming state to prevent multiple submissions
+      setClaimingStates(prev => ({ ...prev, [reason]: true }));
 
       toast.loading('Claiming reward...', { id: 'claim-loading' });
       
@@ -88,6 +108,9 @@ export const NewProfilePage = () => {
     } catch (error) {
       toast.dismiss('claim-loading');
       toast.error('An error occurred. Please try again.');
+    } finally {
+      // Reset claiming state after request completes (success or failure)
+      setClaimingStates(prev => ({ ...prev, [reason]: false }));
     }
   };
 
@@ -288,18 +311,23 @@ export const NewProfilePage = () => {
               variant={dailyClaimStatus.checkIn ? "default" : "secondary"} 
               onClick={() => handleQuickPointsEarn(10, "Daily check-in", "checkIn")}
               className="h-20 flex flex-col gap-2 relative"
-              disabled={!dailyClaimStatus.checkIn}
+              disabled={!dailyClaimStatus.checkIn || claimingStates.checkIn}
             >
               {!dailyClaimStatus.checkIn && (
                 <div className="absolute top-2 right-2">
                   <CheckCircle className="h-4 w-4 text-green-500" />
                 </div>
               )}
+              {claimingStates.checkIn && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-20 rounded">
+                  <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full"></div>
+                </div>
+              )}
               <CalendarIcon className="h-6 w-6" />
               <div className="text-center">
                 <div className="font-medium">Daily Check-in</div>
                 <div className="text-xs text-muted-foreground">
-                  {dailyClaimStatus.checkIn ? "+10 pts" : "Claimed ✓"}
+                  {claimingStates.checkIn ? "Claiming..." : dailyClaimStatus.checkIn ? "+10 pts" : "Claimed ✓"}
                 </div>
               </div>
             </Button>

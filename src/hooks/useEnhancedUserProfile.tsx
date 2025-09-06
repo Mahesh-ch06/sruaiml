@@ -177,6 +177,14 @@ export const useEnhancedUserProfile = () => {
         return false;
       }
 
+      // For one-time rewards, check if already claimed
+      if (type === 'bonus' && reason.includes('One time reward')) {
+        if (activityHistory.some(activity => activity.reason === reason)) {
+          toast.error('You have already claimed this one-time reward!');
+          return false;
+        }
+      }
+
       await MongoProfileService.addActivityPoint({
         id: `${type}-${currentUser.uid}-${Date.now()}`,
         userId: currentUser.uid,
@@ -203,9 +211,19 @@ export const useEnhancedUserProfile = () => {
 
       toast.success(`You earned ${points} activity points!`);
       return true;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding activity points:', error);
-      toast.error('Failed to add activity points');
+      
+      // Handle specific server errors
+      if (error.message?.includes('Already claimed today')) {
+        toast.error('You have already claimed this reward today! Come back tomorrow.');
+      } else if (error.message?.includes('One-time reward already claimed')) {
+        toast.error('You have already claimed this one-time reward!');
+      } else if (error.message?.includes('Invalid claim type')) {
+        toast.error('Invalid reward type. Please try again.');
+      } else {
+        toast.error('Failed to add activity points. Please try again.');
+      }
       return false;
     }
   };

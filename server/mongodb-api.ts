@@ -628,6 +628,30 @@ app.post('/api/claim/:uid/:claimType', async (req, res) => {
   try {
     const { uid, claimType } = req.params;
 
+    // Validate claim type
+    const validClaimTypes = ['checkIn', 'profileView', 'activity', 'event'];
+    if (!validClaimTypes.includes(claimType)) {
+      return res.status(400).json({ error: 'Invalid claim type' });
+    }
+
+    // Get current user profile
+    const profile = await UserProfile.findOne({ uid });
+    if (!profile) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+
+    // Check if already claimed today
+    const lastClaimDate = profile.dailyClaims?.[claimType];
+    if (lastClaimDate) {
+      const today = new Date().toDateString();
+      const lastClaim = new Date(lastClaimDate).toDateString();
+      
+      if (today === lastClaim) {
+        return res.status(400).json({ error: 'Already claimed today' });
+      }
+    }
+
+    // Update the claim
     const updateObj: any = {};
     updateObj[`dailyClaims.${claimType}`] = new Date();
 
@@ -643,6 +667,14 @@ app.post('/api/claim/:uid/:claimType', async (req, res) => {
 app.post('/api/activity', async (req, res) => {
   try {
     const { userId, points, reason, type, createdBy } = req.body;
+
+    // For one-time rewards (bonus type), check if already claimed
+    if (type === 'bonus' && reason.includes('One time reward')) {
+      const existingActivity = await ActivityPoint.findOne({ userId, reason });
+      if (existingActivity) {
+        return res.status(400).json({ error: 'One-time reward already claimed' });
+      }
+    }
 
     // Create activity point
     const activityPoint = new ActivityPoint({
