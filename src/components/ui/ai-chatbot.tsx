@@ -23,34 +23,102 @@ interface AIChatbotProps {
 
 const predefinedResponses: { [key: string]: string[] } = {
   'hello': [
-    "Hello! I'm your campus AI assistant. How can I help you today?",
-    "Hi there! I'm here to help with any questions about campus life, events, or services.",
-    "Hey! Welcome to SRU × AIML Club AI. What would you like to know?"
+    "Hello! I'm the SRU AIML Club AI assistant. How can I help you with AIML club activities today?",
+    "Hi there! Welcome to SRU AIML Club. I can help with club events, projects, and information.",
+    "Hey! I'm here to assist with SRU AIML Club related queries. What would you like to know?"
+  ],
+  'aiml': [
+    "SRU AIML Club focuses on Artificial Intelligence and Machine Learning. We recently organized the AI & Fun Fiesta – Kahoot Challenge 2025 on Sep 2nd, and regularly conduct workshops, hackathons, and research sessions.",
+    "Our AIML Club just completed the successful AI & Fun Fiesta – Kahoot Challenge 2025! We're dedicated to advancing AI/ML knowledge through hands-on projects, interactive events, and community building.",
+    "The AIML Club conducts exciting events like our recent AI & Fun Fiesta – Kahoot Challenge 2025, plus regular sessions on Python, TensorFlow, PyTorch, data science, and cutting-edge AI research."
   ],
   'events': [
-    "Here are some upcoming events: Tech Fest 2024 (Jan 25-27), Cultural Night (Feb 2), Sports Week (Feb 10-17). Would you like more details about any of these?",
-    "I can help you find events! Currently, we have registration open for Tech Fest, Art Exhibition, and Career Fair. Which interests you?"
+    "🎉 Recent: AI & Fun Fiesta – Kahoot Challenge 2025 (Sep 2nd) was a success! 📅 Upcoming ODD Semester 2025: Aug-Orientation & Python Bootcamp, Sep-Quiz & AI Tools Workshop, Oct-Certification Guidance & Web Dev Workshop, Nov-AI Hackathon & Project Showcase!",
+    "AIML Club Events Schedule 2025: ✅ Completed Kahoot Challenge (Sep 2). 🔜 Coming up: Python Bootcamp (Aug), AI Tools Workshop (Sep), Expert Talk (Oct), 24-Hour AI Hackathon (Nov), and Student Project Expo (Nov)!",
+    "Our exciting events lineup: Recent Kahoot Challenge success, plus upcoming Python training, AI/ML workshops, certification guidance, expert talks, hackathons, and project showcases throughout the semester!"
   ],
-  'points': [
-    "Activity points are earned by participating in events, clubs, workshops, and completing academic tasks. You currently have points that can be used in the campus store!",
-    "You can earn points through: Event participation (+100-200), Club activities (+50-150), Workshops (+100), Volunteer work (+200). Check your profile for current balance!"
+  'projects': [
+    "AIML Club members work on exciting projects like: Computer Vision applications, NLP chatbots, Predictive analytics, Deep learning models, and research implementations.",
+    "Current club projects include: Image recognition systems, Sentiment analysis tools, Recommendation engines, Time series forecasting, and AI ethics research."
   ],
-  'clubs': [
-    "We have various clubs: Coding Club, Robotics Club, Drama Society, Music Club, Sports Club, and more. Which one interests you?",
-    "Great question! Our active clubs include technical clubs (Coding, AI/ML, Robotics), cultural clubs (Dance, Music, Drama), and sports clubs. Want details about any specific club?"
+  'chair': [
+    "Our AIML Club Chair/President is Mahesh Chitikeshi, a passionate web developer and AI enthusiast. He leads the club with innovative ideas and technical expertise.",
+    "Mahesh Chitikeshi serves as our Club Chair/President. He's an experienced web developer who has built this amazing platform for our club. Connect with him on LinkedIn!",
+    "The club is led by Mahesh Chitikeshi (Chair/President), who is also the web developer behind this platform. His LinkedIn: https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/"
+  ],
+  'president': [
+    "Our Club President is Mahesh Chitikeshi, a skilled web developer and AI researcher. He guides the club's technical direction and organizes innovative events.",
+    "Mahesh Chitikeshi is our Club President and the mastermind behind this web platform. His expertise in web development and AI makes him an excellent leader.",
+    "President Mahesh Chitikeshi combines web development skills with AI knowledge to lead our club effectively. Reach out to him: https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/"
+  ],
+  'mahesh': [
+    "Mahesh Chitikeshi is our Club Chair/President and the web developer who created this amazing platform. He's passionate about AI/ML and full-stack development.",
+    "Mahesh Chitikeshi leads our AIML Club as Chair/President. He's the talented web developer behind this website and a dedicated AI enthusiast. LinkedIn: https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/",
+    "Our leader Mahesh Chitikeshi combines his web development expertise with AI knowledge to guide the club. He built this platform from scratch!"
+  ],
+  'developer': [
+    "The web developer of this platform is Mahesh Chitikeshi, our Club Chair/President. He created this comprehensive system for our AIML Club community.",
+    "This website was developed by Mahesh Chitikeshi, who also serves as our Club Chair/President. His technical skills in web development are exceptional!",
+    "Mahesh Chitikeshi, our Club Chair/President, is the web developer behind this platform. Connect with him: https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/"
+  ],
+  'website': [
+    "This website (www.sruaiml.club) was developed by Mahesh Chitikeshi, our Club Chair/President. It serves as the central hub for all AIML Club activities.",
+    "Our club website was built by Mahesh Chitikeshi, showcasing his web development skills and dedication to the club. Visit www.sruaiml.club for more!",
+    "The platform you're using was created by our Chair/President Mahesh Chitikeshi. It includes features like events, leaderboards, rewards, and this AI assistant!"
+  ],
+  'join': [
+    "To join SRU AIML Club, simply register on our website (www.sruaiml.club), attend our weekly meetings, and participate in our AI/ML workshops and projects.",
+    "Join us by signing up on our platform! We welcome all students interested in AI/ML, regardless of experience level. Our community is supportive and collaborative.",
+    "Joining is easy! Register on www.sruaiml.club, follow our events calendar, and start participating in workshops and projects. Everyone is welcome!"
   ],
   'help': [
-    "I can help you with: Campus events, Activity points, Club information, Academic services, Campus store, and general queries. What would you like to know?",
-    "I'm here to assist with various campus-related questions. Try asking about events, clubs, points, services, or anything else!"
+    "I can help you with: AIML Club events, Projects, Meeting schedules, How to join, About our Chair/President Mahesh Chitikeshi, and club activities.",
+    "I'm here to assist with AIML Club related queries: Events, Projects, Leadership info, Registration, and club activities. What interests you?"
   ],
-  'store': [
-    "The campus store offers stationery, snacks, tech accessories, and study materials. You can use your activity points for discounts!",
-    "Our campus store has daily essentials, study materials, and exclusive campus merchandise. Check it out to use your earned points!"
+  'contact': [
+    "Contact our Club Chair/President Mahesh Chitikeshi via LinkedIn: https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/ or email: aiml.club@sru.edu.in",
+    "Reach out to our leadership team through our website www.sruaiml.club or connect with President Mahesh Chitikeshi on LinkedIn for any queries.",
+    "For club inquiries, contact President Mahesh Chitikeshi (LinkedIn: https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/) or email us at aiml.club@sru.edu.in"
+  ],
+  'kahoot': [
+    "The AI & Fun Fiesta – Kahoot Challenge 2025 was held on September 2nd, 2025! It was an interactive quiz combining AI, technology, logic, and pop culture for an engaging learning experience.",
+    "Our recent Kahoot Challenge was amazing! Guided by Prof.(Dr) Sheshikala Martha, Rupesh Mishra PhD (Spain), and Dr. Johnson Kolluri. Check our LinkedIn post: https://www.linkedin.com/posts/sr-university_sru-sruniversity-sruevents-activity-7369240545958756357--rLA",
+    "AI & Fun Fiesta – Kahoot Challenge 2025 (Sep 2) was a huge success! An interactive quiz event that made learning fun. See photos and updates on our LinkedIn!"
+  ],
+  'latest': [
+    "Our latest event was the AI & Fun Fiesta – Kahoot Challenge 2025 on September 2nd! It combined AI, technology, logic, and pop culture in an interactive quiz format.",
+    "The most recent AIML Club event was the successful AI & Fun Fiesta – Kahoot Challenge 2025, guided by distinguished faculty members. Check our LinkedIn for event highlights!",
+    "Just completed: AI & Fun Fiesta – Kahoot Challenge 2025 (Sep 2, 2025)! An engaging learning experience with AI and tech quiz. LinkedIn post: https://www.linkedin.com/posts/sr-university_sru-sruniversity-sruevents-activity-7369240545958756357--rLA"
+  ],
+  'upcoming': [
+    "🗓️ Upcoming AIML Club Events (ODD Semester 2025): Aug-Club Orientation & Python Bootcamp, Sep-Python Quiz & AI Tools Workshop, Oct-Certification Guidance & Web Dev Workshop, Nov-AI Hackathon (24hrs) & Project Showcase!",
+    "Exciting events ahead! Python Bootcamp (beginner-to-advanced), AI Tools Workshop (ChatGPT, Copilot, Gemini), Expert Talk by industry professionals, 24-Hour AI Hackathon, and Student Project Expo coming soon!",
+    "Our semester plan: Club orientation, Python training series, AI/ML certification guidance, web development workshop, expert talks on career opportunities, hackathon challenges, and project showcase events!"
+  ],
+  'python': [
+    "🐍 Python Events: Python Bootcamp (Aug 2025) - beginner-to-advanced training series to strengthen coding and problem-solving skills, plus Python Basics Quiz (Sep 2025) to test your knowledge!",
+    "Python learning path: Comprehensive bootcamp covering basics to advanced concepts, followed by a fun quiz to test your Python skills. Perfect for strengthening your programming foundation!",
+    "Join our Python Bootcamp in August 2025! It's a complete training series designed to build strong coding and problem-solving skills, from beginner to advanced level."
+  ],
+  'workshop': [
+    "🛠️ Workshops planned: AI Tools Workshop (Sep 2025) - hands-on with ChatGPT, Copilot, Gemini & practical use cases, plus Web Development Workshop (Oct 2025) - build projects with HTML, CSS, JS, APIs!",
+    "Two major workshops coming: 1) AI Tools Workshop - practical experience with modern AI tools and their applications, 2) Web Development Workshop - hands-on project building with core web technologies!",
+    "Workshop series: AI Tools training covering ChatGPT, GitHub Copilot, Google Gemini with real-world use cases, and Web Development workshop for building projects with HTML, CSS, JavaScript, and APIs."
+  ],
+  'hackathon': [
+    "🏆 AI Hackathon (November 2025) - 24-Hour Challenge! Teams will solve real-world problems using AI/ML with mentor guidance. It's going to be an intense and exciting coding marathon!",
+    "Get ready for our flagship event: 24-Hour AI Hackathon in November! Teams collaborate to solve real-world problems using AI/ML technologies with expert mentor support.",
+    "November 2025: AI Hackathon - A 24-hour challenge where teams tackle real-world problems using artificial intelligence and machine learning, with experienced mentors providing guidance throughout!"
+  ],
+  'certification': [
+    "📜 Certification Guidance (Sep 2025): Orientation on AI/ML certifications including AWS AI, Microsoft AI, and other industry-recognized credentials to boost your career prospects!",
+    "We'll guide you through AI/ML certification paths! Learn about AWS AI certifications, Microsoft AI credentials, and other valuable industry certifications that enhance your professional profile.",
+    "Certification session coming in September: Get insights on AI/ML certifications from major cloud providers like AWS and Microsoft, plus guidance on choosing the right certification path for your career."
   ],
   'default': [
-    "I'm still learning! Could you try rephrasing your question or ask about events, clubs, points, or campus services?",
-    "That's an interesting question! While I'm still expanding my knowledge, I can definitely help with campus events, clubs, activity points, and services.",
-    "I'm not sure about that specific topic, but I'd be happy to help you with information about campus life, events, or services!"
+    "I'm focused on AIML Club related queries! Ask me about our events, projects, how to join, or about our Chair/President Mahesh Chitikeshi.",
+    "I specialize in SRU AIML Club information. Try asking about our activities, leadership, projects, or how to get involved!",
+    "I'm here to help with AIML Club queries. Ask about our events, Chair/President Mahesh Chitikeshi, projects, or club activities!"
   ]
 };
 
@@ -61,19 +129,69 @@ const getRandomResponse = (responses: string[]): string => {
 const generateAIResponse = (userMessage: string): string => {
   const lowerMessage = userMessage.toLowerCase();
   
+  // Greetings
   if (lowerMessage.includes('hello') || lowerMessage.includes('hi') || lowerMessage.includes('hey')) {
     return getRandomResponse(predefinedResponses.hello);
-  } else if (lowerMessage.includes('event') || lowerMessage.includes('fest') || lowerMessage.includes('competition')) {
+  }
+  
+  // Leadership queries (check these FIRST before other keywords)
+  else if (lowerMessage.includes('chair') || lowerMessage.includes('chairman') || lowerMessage.includes('who chair') || lowerMessage.includes('club chair')) {
+    return getRandomResponse(predefinedResponses.chair);
+  } else if (lowerMessage.includes('president') || lowerMessage.includes('who president') || lowerMessage.includes('club president')) {
+    return getRandomResponse(predefinedResponses.president);
+  } else if (lowerMessage.includes('mahesh') || lowerMessage.includes('chitikeshi') || lowerMessage.includes('who mahesh')) {
+    return getRandomResponse(predefinedResponses.mahesh);
+  }
+  
+  // Technical queries
+  else if (lowerMessage.includes('developer') || lowerMessage.includes('web dev') || lowerMessage.includes('who made') || lowerMessage.includes('who built') || lowerMessage.includes('who created')) {
+    return getRandomResponse(predefinedResponses.developer);
+  } else if (lowerMessage.includes('website') || lowerMessage.includes('platform') || lowerMessage.includes('site')) {
+    return getRandomResponse(predefinedResponses.website);
+  }
+  
+  // AIML Club specific queries (moved after leadership to avoid conflicts)
+  else if (lowerMessage.includes('aiml club') || lowerMessage.includes('about aiml') || lowerMessage.includes('machine learning club') || lowerMessage.includes('artificial intelligence club')) {
+    return getRandomResponse(predefinedResponses.aiml);
+  }
+  
+  // Club activities
+  else if (lowerMessage.includes('event') || lowerMessage.includes('schedule') || lowerMessage.includes('calendar')) {
     return getRandomResponse(predefinedResponses.events);
-  } else if (lowerMessage.includes('point') || lowerMessage.includes('score') || lowerMessage.includes('earn')) {
-    return getRandomResponse(predefinedResponses.points);
-  } else if (lowerMessage.includes('club') || lowerMessage.includes('society') || lowerMessage.includes('join')) {
-    return getRandomResponse(predefinedResponses.clubs);
+  } else if (lowerMessage.includes('upcoming') || lowerMessage.includes('future') || lowerMessage.includes('planned') || lowerMessage.includes('semester')) {
+    return getRandomResponse(predefinedResponses.upcoming);
+  } else if (lowerMessage.includes('python') || lowerMessage.includes('bootcamp') || lowerMessage.includes('coding')) {
+    return getRandomResponse(predefinedResponses.python);
+  } else if (lowerMessage.includes('workshop') || lowerMessage.includes('training') || lowerMessage.includes('hands-on')) {
+    return getRandomResponse(predefinedResponses.workshop);
+  } else if (lowerMessage.includes('hackathon') || lowerMessage.includes('competition') || lowerMessage.includes('24-hour') || lowerMessage.includes('challenge')) {
+    return getRandomResponse(predefinedResponses.hackathon);
+  } else if (lowerMessage.includes('certification') || lowerMessage.includes('aws') || lowerMessage.includes('microsoft') || lowerMessage.includes('credential')) {
+    return getRandomResponse(predefinedResponses.certification);
+  } else if (lowerMessage.includes('kahoot') || lowerMessage.includes('fun fiesta') || lowerMessage.includes('quiz')) {
+    return getRandomResponse(predefinedResponses.kahoot);
+  } else if (lowerMessage.includes('latest') || lowerMessage.includes('recent') || lowerMessage.includes('last event') || lowerMessage.includes('september 2')) {
+    return getRandomResponse(predefinedResponses.latest);
+  } else if (lowerMessage.includes('project') || lowerMessage.includes('research') || lowerMessage.includes('collaboration') || lowerMessage.includes('showcase')) {
+    return getRandomResponse(predefinedResponses.projects);
+  } else if (lowerMessage.includes('join') || lowerMessage.includes('member') || lowerMessage.includes('register') || lowerMessage.includes('signup')) {
+    return getRandomResponse(predefinedResponses.join);
+  }
+  
+  // Contact and support
+  else if (lowerMessage.includes('contact') || lowerMessage.includes('reach') || lowerMessage.includes('email') || lowerMessage.includes('linkedin')) {
+    return getRandomResponse(predefinedResponses.contact);
   } else if (lowerMessage.includes('help') || lowerMessage.includes('assist') || lowerMessage.includes('support')) {
     return getRandomResponse(predefinedResponses.help);
-  } else if (lowerMessage.includes('store') || lowerMessage.includes('shop') || lowerMessage.includes('buy')) {
-    return getRandomResponse(predefinedResponses.store);
-  } else {
+  }
+  
+  // General AI/ML queries (moved to end to avoid conflicts)
+  else if (lowerMessage.includes('ai') || lowerMessage.includes('artificial intelligence') || lowerMessage.includes('machine learning') || lowerMessage.includes('aiml')) {
+    return getRandomResponse(predefinedResponses.aiml);
+  }
+  
+  // Default response for non-AIML related queries
+  else {
     return getRandomResponse(predefinedResponses.default);
   }
 };
@@ -86,7 +204,7 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      content: "Hello! I'm your campus AI assistant. I can help you with information about events, clubs, activity points, campus services, and more. How can I assist you today?",
+      content: "Hello! I'm the SRU AIML Club AI assistant. 🎉 We just completed our successful Kahoot Challenge! Ask me about our exciting ODD Semester 2025 events: Python Bootcamp, AI Tools Workshop, 24-Hour Hackathon, Expert Talks, and more!",
       role: 'assistant',
       timestamp: new Date()
     }
@@ -138,10 +256,10 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
   };
 
   const quickActions = [
-    "Tell me about upcoming events",
-    "How do I earn activity points?",
-    "What clubs can I join?",
-    "Show me campus services"
+    "Show me upcoming events",
+    "Tell me about Python Bootcamp",
+    "What's the AI Hackathon about?",
+    "Who is the Club Chair/President?"
   ];
 
   const handleQuickAction = (action: string) => {
@@ -173,7 +291,7 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Bot className="h-5 w-5 text-primary" />
-              <CardTitle className="text-lg">Campus AI Assistant</CardTitle>
+              <CardTitle className="text-lg">AIML Club AI Assistant</CardTitle>
             </div>
             <div className="flex items-center space-x-1">
               <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-400">
@@ -193,53 +311,72 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
           </div>
         </CardHeader>
         
-        <CardContent className="p-0 flex flex-col h-96">
-          <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
-            <div className="space-y-4 pb-4">
+        <CardContent className="p-0 flex flex-col h-96 overflow-hidden">
+          <ScrollArea className="flex-1 px-3 overflow-y-auto overflow-x-hidden" ref={scrollAreaRef}>
+            <div className="space-y-3 pb-4 pt-4 w-full">
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`flex items-start space-x-3 ${
-                    message.role === 'user' ? 'flex-row-reverse space-x-reverse' : ''
+                  className={`flex items-start gap-2 w-full ${
+                    message.role === 'user' ? 'flex-row-reverse' : ''
                   }`}
                 >
-                  <Avatar className="h-8 w-8 flex-shrink-0">
+                  <Avatar className="h-7 w-7 flex-shrink-0 mt-1">
                     <AvatarFallback className={
                       message.role === 'user' 
-                        ? 'bg-primary text-primary-foreground' 
-                        : 'bg-secondary'
+                        ? 'bg-primary text-primary-foreground text-xs' 
+                        : 'bg-secondary text-xs'
                     }>
-                      {message.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                      {message.role === 'user' ? <User className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
                     </AvatarFallback>
                   </Avatar>
-                  <div className={`max-w-[80%] ${message.role === 'user' ? 'text-right' : ''}`}>
+                  <div className={`flex flex-col min-w-0 ${
+                    message.role === 'user' 
+                      ? 'items-end max-w-[calc(100%-2.5rem)]' 
+                      : 'items-start max-w-[calc(100%-2.5rem)]'
+                  }`}>
                     <div
-                      className={`rounded-lg p-3 ${
-                        message.role === 'user'
-                          ? 'bg-primary text-primary-foreground ml-auto'
-                          : 'bg-muted'
-                      }`}
+                      className={`
+                        ${message.role === 'user' ? 'user-message' : 'bot-message'}
+                        rounded-xl px-3 py-2 text-xs leading-relaxed w-full
+                        ${
+                          message.role === 'user'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted text-foreground border border-border'
+                        }
+                      `}
+                      style={{
+                        overflowWrap: 'break-word',
+                        whiteSpace: 'pre-wrap',
+                        maxWidth: '100%',
+                        boxSizing: 'border-box'
+                      }}
                     >
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                      {message.content}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <span className={`text-xs text-muted-foreground mt-1 px-1 ${
+                      message.role === 'user' ? 'text-right' : 'text-left'
+                    }`}>
                       {message.timestamp.toLocaleTimeString()}
-                    </p>
+                    </span>
                   </div>
                 </div>
               ))}
               
               {isTyping && (
-                <div className="flex items-start space-x-3">
-                  <Avatar className="h-8 w-8 flex-shrink-0">
-                    <AvatarFallback className="bg-secondary">
-                      <Bot className="h-4 w-4" />
+                <div className="flex items-start gap-2 w-full">
+                  <Avatar className="h-7 w-7 flex-shrink-0 mt-1">
+                    <AvatarFallback className="bg-secondary text-xs">
+                      <Bot className="h-3 w-3" />
                     </AvatarFallback>
                   </Avatar>
-                  <div className="bg-muted rounded-lg p-3">
-                    <div className="flex items-center space-x-1">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-sm text-muted-foreground">AI is typing...</span>
+                  <div 
+                    className="bot-message bg-muted rounded-xl px-3 py-2 border border-border text-xs max-w-[calc(100%-2.5rem)] w-full"
+                    style={{overflowWrap: 'break-word', boxSizing: 'border-box'}}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <span className="text-muted-foreground">AI is typing...</span>
                     </div>
                   </div>
                 </div>
@@ -272,7 +409,7 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Ask me anything..."
+                placeholder="Ask me about AIML Club..."
                 className="flex-1"
                 disabled={isTyping}
               />
@@ -298,8 +435,8 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
             <Bot className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h2 className="text-3xl font-bold">AI Assistant</h2>
-            <p className="text-muted-foreground">Your smart campus companion</p>
+            <h2 className="text-3xl font-bold">AIML Club AI Assistant</h2>
+            <p className="text-muted-foreground">Your smart AIML club companion</p>
           </div>
         </div>
         <div className="flex items-center space-x-2">
@@ -323,57 +460,76 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center space-x-2">
             <Bot className="h-5 w-5 text-primary" />
-            <span>Campus AI Assistant</span>
+            <span>AIML Club AI Assistant</span>
           </CardTitle>
         </CardHeader>
         
-        <CardContent className="flex-1 flex flex-col space-y-4 p-0">
-          <ScrollArea className="flex-1 px-4" ref={scrollAreaRef}>
-            <div className="space-y-4 pb-4">
+        <CardContent className="flex-1 flex flex-col space-y-4 p-0 overflow-hidden">
+          <ScrollArea className="flex-1 px-3 overflow-y-auto overflow-x-hidden" ref={scrollAreaRef}>
+            <div className="space-y-3 pb-4 pt-4 w-full">
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`flex items-start space-x-3 ${
-                    message.role === 'user' ? 'flex-row-reverse space-x-reverse' : ''
+                  className={`flex items-start gap-2 w-full ${
+                    message.role === 'user' ? 'flex-row-reverse' : ''
                   }`}
                 >
-                  <Avatar className="h-8 w-8 flex-shrink-0">
+                  <Avatar className="h-7 w-7 flex-shrink-0 mt-1">
                     <AvatarFallback className={
                       message.role === 'user' 
-                        ? 'bg-primary text-primary-foreground' 
-                        : 'bg-secondary'
+                        ? 'bg-primary text-primary-foreground text-xs' 
+                        : 'bg-secondary text-xs'
                     }>
-                      {message.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                      {message.role === 'user' ? <User className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
                     </AvatarFallback>
                   </Avatar>
-                  <div className={`max-w-[80%] ${message.role === 'user' ? 'text-right' : ''}`}>
+                  <div className={`flex flex-col min-w-0 ${
+                    message.role === 'user' 
+                      ? 'items-end max-w-[calc(100%-2.5rem)]' 
+                      : 'items-start max-w-[calc(100%-2.5rem)]'
+                  }`}>
                     <div
-                      className={`rounded-lg p-3 ${
-                        message.role === 'user'
-                          ? 'bg-primary text-primary-foreground ml-auto'
-                          : 'bg-muted'
-                      }`}
+                      className={`
+                        ${message.role === 'user' ? 'user-message' : 'bot-message'}
+                        rounded-xl px-3 py-2 text-sm leading-relaxed w-full
+                        ${
+                          message.role === 'user'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted text-foreground border border-border'
+                        }
+                      `}
+                      style={{
+                        overflowWrap: 'break-word',
+                        whiteSpace: 'pre-wrap',
+                        maxWidth: '100%',
+                        boxSizing: 'border-box'
+                      }}
                     >
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+                      {message.content}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <span className={`text-xs text-muted-foreground mt-1 px-1 ${
+                      message.role === 'user' ? 'text-right' : 'text-left'
+                    }`}>
                       {message.timestamp.toLocaleTimeString()}
-                    </p>
+                    </span>
                   </div>
                 </div>
               ))}
               
               {isTyping && (
-                <div className="flex items-start space-x-3">
-                  <Avatar className="h-8 w-8 flex-shrink-0">
-                    <AvatarFallback className="bg-secondary">
-                      <Bot className="h-4 w-4" />
+                <div className="flex items-start gap-2 w-full">
+                  <Avatar className="h-7 w-7 flex-shrink-0 mt-1">
+                    <AvatarFallback className="bg-secondary text-xs">
+                      <Bot className="h-3 w-3" />
                     </AvatarFallback>
                   </Avatar>
-                  <div className="bg-muted rounded-lg p-3">
-                    <div className="flex items-center space-x-1">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-sm text-muted-foreground">AI is typing...</span>
+                  <div 
+                    className="bot-message bg-muted rounded-xl px-3 py-2 border border-border text-sm max-w-[calc(100%-2.5rem)] w-full"
+                    style={{overflowWrap: 'break-word', boxSizing: 'border-box'}}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <span className="text-muted-foreground">AI is typing...</span>
                     </div>
                   </div>
                 </div>
@@ -406,7 +562,7 @@ export const AIChatbot: React.FC<AIChatbotProps> = ({
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Ask me anything about campus life..."
+                placeholder="Ask me about AIML Club activities..."
                 className="flex-1"
                 disabled={isTyping}
               />
