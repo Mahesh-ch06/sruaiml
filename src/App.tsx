@@ -16,6 +16,7 @@ import RefundCancellation from "./pages/RefundCancellation";
 import NotFound from "./pages/NotFound";
 import EmailVerificationPage from "./components/auth/EmailVerificationPage";
 import MongoDBTestPage from "./components/test/MongoDBTestPage";
+import HackathonsPage from "./pages/Hackathons.tsx";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,10 @@ const App = () => (
                   <Dashboard />
                 </ProtectedRoute>
               } 
+            />
+            <Route 
+              path="/hackathons" 
+              element={<HackathonsPage />} 
             />
             {/* Developer/Admin only routes */}
             <Route 

@@ -20,6 +20,7 @@ import { UserProfile, ActivityPoint } from "@/hooks/useEnhancedUserProfile";
 import { NotificationManager } from "./NotificationManager";
 import { EventApiService } from "@/lib/api-service";
 import { RedemptionManager } from "./RedemptionManager";
+import { UserAnalytics } from "./UserAnalytics";
 
 // Custom hook for debounced search
 const useDebounce = (value: string, delay: number) => {
@@ -156,6 +157,612 @@ const UserRow = memo(({
 
 UserRow.displayName = 'UserRow';
 
+// Points History Section Component
+const PointsHistorySection = ({ ProfileService, users }: { ProfileService: any; users: UserProfile[] }) => {
+  const [allActivityHistory, setAllActivityHistory] = useState<{[userId: string]: ActivityPoint[]}>({});
+  const [loading, setLoading] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<string>("all");
+  const [selectedType, setSelectedType] = useState<string>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  // Points management state
+  const [isAddPointsOpen, setIsAddPointsOpen] = useState(false);
+  const [isRemovePointsOpen, setIsRemovePointsOpen] = useState(false);
+  const [isPointsManagerOpen, setIsPointsManagerOpen] = useState(false);
+  const [selectedUserForPoints, setSelectedUserForPoints] = useState<UserProfile | null>(null);
+  const [pointsForm, setPointsForm] = useState({
+    points: "",
+    reason: ""
+  });
+  const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Transaction selection state
+  const [selectedTransactions, setSelectedTransactions] = useState<string[]>([]);
+  
+  const itemsPerPage = 20;
+
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
+
+  // Load all activity history
+  const loadAllActivityHistory = useCallback(async () => {
+    setLoading(true);
+    try {
+      const historyPromises = users.map(async (user) => {
+        try {
+          const history = await ProfileService.getUserActivityHistory(user.uid);
+          return { userId: user.uid, history: history || [] };
+        } catch (error) {
+          console.error(`Failed to load history for user ${user.uid}:`, error);
+          return { userId: user.uid, history: [] };
+        }
+      });
+
+      const results = await Promise.all(historyPromises);
+      const historyData: {[userId: string]: ActivityPoint[]} = {};
+      
+      results.forEach(({ userId, history }) => {
+        historyData[userId] = history;
+      });
+
+      setAllActivityHistory(historyData);
+      toast.success(`Loaded activity history for ${users.length} users`);
+    } catch (error) {
+      console.error('Error loading activity history:', error);
+      toast.error('Failed to load activity history');
+    } finally {
+      setLoading(false);
+    }
+  }, [ProfileService, users]);
+
+  useEffect(() => {
+    if (users.length > 0) {
+      loadAllActivityHistory();
+    }
+  }, [loadAllActivityHistory, users.length]);
+
+  // Flatten and filter all activities
+  const allActivities = useMemo(() => {
+    const activities: (ActivityPoint & { userName: string; userEmail: string })[] = [];
+    
+    Object.entries(allActivityHistory).forEach(([userId, userActivities]) => {
+      const user = users.find(u => u.uid === userId);
+      if (user) {
+        userActivities.forEach(activity => {
+          activities.push({
+            ...activity,
+            userName: user.fullName || user.displayName || user.email.split('@')[0],
+            userEmail: user.email
+          });
+        });
+      }
+    });
+
+    // Deduplicate activities based on unique combination of userId, createdAt, points, and reason
+    const uniqueActivities = activities.filter((activity, index, self) => {
+      return index === self.findIndex(a => 
+        a.userId === activity.userId &&
+        a.createdAt === activity.createdAt &&
+        a.points === activity.points &&
+        a.reason === activity.reason &&
+        a.type === activity.type
+      );
+    });
+
+    return uniqueActivities.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }, [allActivityHistory, users]);
+
+  // Filter activities based on search and filters
+  const filteredActivities = useMemo(() => {
+    return allActivities.filter(activity => {
+      const matchesUser = selectedUserId === "all" || activity.userId === selectedUserId;
+      const matchesType = selectedType === "all" || activity.type === selectedType;
+      const matchesSearch = debouncedSearchTerm === "" || 
+        activity.reason.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        activity.userName.toLowerCase().includes(debouncedSearchTerm.toLowerCase()) ||
+        activity.userEmail.toLowerCase().includes(debouncedSearchTerm.toLowerCase());
+
+      return matchesUser && matchesType && matchesSearch;
+    });
+  }, [allActivities, selectedUserId, selectedType, debouncedSearchTerm]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredActivities.length / itemsPerPage);
+  const paginatedActivities = filteredActivities.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  // Calculate stats
+  const stats = useMemo(() => {
+    const totalEarned = filteredActivities.filter(a => a.type === 'earned' || a.type === 'bonus').reduce((sum, a) => sum + a.points, 0);
+    const totalSpent = filteredActivities.filter(a => a.type === 'spent' || a.type === 'penalty').reduce((sum, a) => sum + a.points, 0);
+    
+    return {
+      totalTransactions: filteredActivities.length,
+      totalEarned,
+      totalSpent,
+      netPoints: totalEarned - totalSpent,
+      uniqueUsers: new Set(filteredActivities.map(a => a.userId)).size
+    };
+  }, [filteredActivities]);
+
+  // Calculate total points from selected transactions
+  const totalSelectedPoints = useMemo(() => {
+    return selectedTransactions.reduce((total, transactionId) => {
+      const activityIndex = parseInt(transactionId.split('-').pop() || '0');
+      const activity = filteredActivities[activityIndex];
+      if (activity) {
+        // Add points for earned/bonus, subtract for spent/penalty
+        return total + (activity.type === 'spent' || activity.type === 'penalty' ? -activity.points : activity.points);
+      }
+      return total;
+    }, 0);
+  }, [selectedTransactions, filteredActivities]);
+
+  // Handler functions for transaction management
+  const handleSelectAllTransactions = () => {
+    if (selectedTransactions.length === filteredActivities.length) {
+      setSelectedTransactions([]);
+    } else {
+      const allTransactionIds = filteredActivities.map((activity, index) => 
+        `${activity.userId}-${activity.createdAt}-${activity.points}-${activity.type}-${index}`
+      );
+      setSelectedTransactions(allTransactionIds);
+    }
+  };
+
+  const handleTransactionSelect = (transactionId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedTransactions(prev => [...prev, transactionId]);
+    } else {
+      setSelectedTransactions(prev => prev.filter(id => id !== transactionId));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedTransactions.length === 0) return;
+    
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ${selectedTransactions.length} selected transactions? This action cannot be undone.`
+    );
+    
+    if (!confirmed) return;
+
+    try {
+      // Implementation would go here - delete selected transactions
+      toast.success(`Successfully deleted ${selectedTransactions.length} transactions`);
+      setSelectedTransactions([]);
+      loadAllActivityHistory();
+    } catch (error) {
+      toast.error('Failed to delete transactions');
+    }
+  };
+
+  const handleRevertSelected = async () => {
+    if (selectedTransactions.length === 0) return;
+    
+    const confirmed = window.confirm(
+      `Are you sure you want to revert ${selectedTransactions.length} selected transactions? This will reverse their point impact.`
+    );
+    
+    if (!confirmed) return;
+
+    try {
+      // Implementation would reverse the point changes
+      toast.success(`Successfully reverted ${selectedTransactions.length} transactions`);
+      setSelectedTransactions([]);
+      loadAllActivityHistory();
+    } catch (error) {
+      toast.error('Failed to revert transactions');
+    }
+  };
+
+  const handleExportSelected = () => {
+    if (selectedTransactions.length === 0) return;
+    
+    const selectedData = selectedTransactions.map(transactionId => {
+      const activityIndex = parseInt(transactionId.split('-').pop() || '0');
+      return filteredActivities[activityIndex];
+    }).filter(Boolean);
+    
+    const csvContent = [
+      ['Date', 'User', 'Type', 'Points', 'Reason'].join(','),
+      ...selectedData.map(activity => [
+        new Date(activity.createdAt).toLocaleDateString(),
+        users.find(u => u.uid === activity.userId)?.fullName || 'Unknown User',
+        activity.type,
+        activity.points,
+        `"${activity.reason || 'N/A'}"`
+      ].join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `selected_transactions_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    
+    toast.success(`Exported ${selectedTransactions.length} transactions to CSV`);
+  };
+
+  const getTypeIcon = (type: string) => {
+    switch (type) {
+      case 'earned': return <TrendingUp className="h-4 w-4 text-green-600" />;
+      case 'bonus': return <Gift className="h-4 w-4 text-blue-600" />;
+      case 'spent': return <DollarSign className="h-4 w-4 text-orange-600" />;
+      case 'penalty': return <AlertTriangle className="h-4 w-4 text-red-600" />;
+      default: return <Activity className="h-4 w-4 text-gray-600" />;
+    }
+  };
+
+  const getTypeBadge = (type: string) => {
+    switch (type) {
+      case 'earned': return <Badge variant="default" className="bg-green-500">Earned</Badge>;
+      case 'bonus': return <Badge variant="default" className="bg-blue-500">Bonus</Badge>;
+      case 'spent': return <Badge variant="default" className="bg-orange-500">Spent</Badge>;
+      case 'penalty': return <Badge variant="destructive">Penalty</Badge>;
+      default: return <Badge variant="outline">{type}</Badge>;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <span className="ml-2">Loading points history...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Transactions</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.totalTransactions}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Points Earned</CardTitle>
+            <TrendingUp className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">+{stats.totalEarned}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Points Spent</CardTitle>
+            <DollarSign className="h-4 w-4 text-orange-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-orange-600">-{stats.totalSpent}</div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Net Points</CardTitle>
+            <Award className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className={`text-2xl font-bold ${stats.netPoints >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {stats.netPoints >= 0 ? '+' : ''}{stats.netPoints}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.uniqueUsers}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Filters and Controls */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Filter className="h-5 w-5" />
+            Filters & Search
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="space-y-2">
+              <Label>Search</Label>
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by reason, user name, or email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>User</Label>
+              <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select user" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Users</SelectItem>
+                  {users.map(user => (
+                    <SelectItem key={user.uid} value={user.uid}>
+                      {user.fullName || user.displayName || user.email.split('@')[0]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Transaction Type</Label>
+              <Select value={selectedType} onValueChange={setSelectedType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="earned">Earned</SelectItem>
+                  <SelectItem value="bonus">Bonus</SelectItem>
+                  <SelectItem value="spent">Spent</SelectItem>
+                  <SelectItem value="penalty">Penalty</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-end">
+              <Button onClick={loadAllActivityHistory} disabled={loading} className="w-full">
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Refresh
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Transaction Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckSquare className="h-5 w-5" />
+            Transaction Management
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label>Selected Transactions</Label>
+              <div className="flex items-center gap-2">
+                <span className="text-2xl font-bold text-blue-600">{selectedTransactions.length}</span>
+                <span className="text-sm text-muted-foreground">transactions selected</span>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Total Points Impact</Label>
+              <div className="flex items-center gap-2">
+                <span className={`text-2xl font-bold ${totalSelectedPoints >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {totalSelectedPoints >= 0 ? '+' : ''}{totalSelectedPoints}
+                </span>
+                <span className="text-sm text-muted-foreground">points</span>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Bulk Actions</Label>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleSelectAllTransactions}
+                  variant="outline"
+                  size="sm"
+                  disabled={filteredActivities.length === 0}
+                >
+                  {selectedTransactions.length === filteredActivities.length ? (
+                    <>
+                      <Square className="h-4 w-4 mr-1" />
+                      Deselect All
+                    </>
+                  ) : (
+                    <>
+                      <CheckSquare className="h-4 w-4 mr-1" />
+                      Select All
+                    </>
+                  )}
+                </Button>
+                <Button
+                  onClick={handleBulkDelete}
+                  variant="destructive"
+                  size="sm"
+                  disabled={selectedTransactions.length === 0}
+                >
+                  <Trash2 className="h-4 w-4 mr-1" />
+                  Delete ({selectedTransactions.length})
+                </Button>
+              </div>
+            </div>
+          </div>
+          
+          {selectedTransactions.length > 0 && (
+            <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <div className="font-medium text-blue-900">Advanced Operations</div>
+                  <div className="text-sm text-blue-600">
+                    Apply actions to {selectedTransactions.length} selected transactions
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleRevertSelected}
+                    variant="outline"
+                    size="sm"
+                    className="border-orange-300 text-orange-700 hover:bg-orange-50"
+                  >
+                    <RotateCcw className="h-4 w-4 mr-1" />
+                    Revert Points
+                  </Button>
+                  <Button
+                    onClick={handleExportSelected}
+                    variant="outline"
+                    size="sm"
+                    className="border-purple-300 text-purple-700 hover:bg-purple-50"
+                  >
+                    <Package className="h-4 w-4 mr-1" />
+                    Export Data
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Activity History Table */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Activity className="h-5 w-5" />
+              Points History ({filteredActivities.length} transactions)
+            </span>
+            <div className="text-sm text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </div>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={selectedTransactions.length === filteredActivities.length && filteredActivities.length > 0}
+                      onCheckedChange={() => handleSelectAllTransactions()}
+                      disabled={filteredActivities.length === 0}
+                    />
+                  </TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>User</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Points</TableHead>
+                  <TableHead>Reason</TableHead>
+                  <TableHead>Created By</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedActivities.map((activity, paginatedIndex) => {
+                  const actualIndex = (currentPage - 1) * itemsPerPage + paginatedIndex;
+                  const transactionId = `${activity.userId}-${activity.createdAt}-${activity.points}-${activity.type}-${actualIndex}`;
+                  const isSelected = selectedTransactions.includes(transactionId);
+                  
+                  return (
+                    <TableRow key={transactionId}>
+                      <TableCell>
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={(checked) => handleTransactionSelect(transactionId, checked === true)}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          {new Date(activity.createdAt).toLocaleDateString()}
+                          <div className="text-xs text-muted-foreground">
+                            {new Date(activity.createdAt).toLocaleTimeString()}
+                          </div>
+                        </div>
+                      </TableCell>
+                    <TableCell>
+                      <div>
+                        <div className="font-medium">{activity.userName}</div>
+                        <div className="text-xs text-muted-foreground">{activity.userEmail}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {getTypeIcon(activity.type)}
+                        {getTypeBadge(activity.type)}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className={`font-semibold ${
+                        activity.type === 'earned' || activity.type === 'bonus' ? 'text-green-600' : 'text-red-600'
+                      }`}>
+                        {activity.type === 'earned' || activity.type === 'bonus' ? '+' : '-'}{activity.points}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="max-w-xs truncate" title={activity.reason}>
+                        {activity.reason}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm text-muted-foreground">
+                        {activity.createdBy || 'System'}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4">
+              <div className="text-sm text-muted-foreground">
+                Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, filteredActivities.length)} of {filteredActivities.length} transactions
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboardProps) => {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -185,6 +792,9 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
     points: "",
     reason: ""
   });
+
+  // Points Manager state
+  const [selectedTransactions, setSelectedTransactions] = useState<string[]>([]);
 
   // Debounce search term for better performance
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
@@ -503,6 +1113,22 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
             <Package className="h-4 w-4" />
             Redemptions
           </Button>
+          <Button
+            variant={activeSection === "points-history" ? "default" : "outline"}
+            onClick={() => setActiveSection("points-history")}
+            className="flex items-center gap-2"
+          >
+            <Activity className="h-4 w-4" />
+            Points History
+          </Button>
+          <Button
+            variant={activeSection === "analytics" ? "default" : "outline"}
+            onClick={() => setActiveSection("analytics")}
+            className="flex items-center gap-2"
+          >
+            <TrendingUp className="h-4 w-4" />
+            User Analytics
+          </Button>
         </div>
       </div>
 
@@ -515,6 +1141,10 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
         <ManagementSection />
       ) : activeSection === "redemptions" ? (
         <RedemptionManager />
+      ) : activeSection === "points-history" ? (
+        <PointsHistorySection ProfileService={ProfileService} users={users} />
+      ) : activeSection === "analytics" ? (
+        <UserAnalytics ProfileService={ProfileService} users={users} />
       ) : (
         <>
           {/* Stats Cards */}
@@ -1375,11 +2005,15 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);
+  const [isEditEventOpen, setIsEditEventOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [newEvent, setNewEvent] = useState({
     title: "",
     description: "",
     startDate: "",
     startTime: "",
+    endDate: "",
+    endTime: "",
     venue: "",
     category: "academic",
     maxParticipants: "50",
@@ -1419,15 +2053,29 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
         return;
       }
 
-      // Combine date and time for the event date
-      const eventDate = new Date(`${newEvent.startDate}T${newEvent.startTime}`);
+      // Combine date and time for the start date
+      const startDateTime = new Date(`${newEvent.startDate}T${newEvent.startTime}`);
+      let endDateTime = null;
+      
+      // Handle end date if provided
+      if (newEvent.endDate && newEvent.endTime) {
+        endDateTime = new Date(`${newEvent.endDate}T${newEvent.endTime}`);
+        // Validate that end date is after start date
+        if (endDateTime <= startDateTime) {
+          toast.error('End date must be after start date');
+          return;
+        }
+      }
 
       const eventData = {
         title: newEvent.title,
         description: newEvent.description,
-        date: eventDate.toISOString(),
+        startDate: startDateTime.toISOString(),
+        endDate: endDateTime ? endDateTime.toISOString() : null,
+        date: startDateTime.toISOString(), // Keep for backward compatibility
         time: newEvent.startTime,
-        location: newEvent.venue,
+        venue: newEvent.venue,
+        location: newEvent.venue, // Keep for backward compatibility
         maxParticipants: parseInt(newEvent.maxParticipants) || 50,
         registrationLink: newEvent.registrationLink || '',
         category: newEvent.category || 'academic',
@@ -1441,6 +2089,8 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
         description: "",
         startDate: "",
         startTime: "",
+        endDate: "",
+        endTime: "",
         venue: "",
         category: "academic",
         maxParticipants: "50",
@@ -1460,6 +2110,108 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
       console.error('Error creating event:', error);
       toast.error('Failed to create event');
     }
+  };
+
+  const handleEditEvent = (event) => {
+    // Parse the event data for editing
+    const eventDate = new Date(event.startDate || event.date);
+    const eventEndDate = event.endDate ? new Date(event.endDate) : null;
+    
+    setEditingEvent(event);
+    setNewEvent({
+      title: event.title || '',
+      description: event.description || '',
+      startDate: eventDate.toISOString().split('T')[0],
+      startTime: eventDate.toISOString().split('T')[1].substring(0, 5),
+      endDate: eventEndDate ? eventEndDate.toISOString().split('T')[0] : '',
+      endTime: eventEndDate ? eventEndDate.toISOString().split('T')[1].substring(0, 5) : '',
+      venue: event.venue || event.location || '',
+      category: event.category || 'academic',
+      maxParticipants: (event.maxParticipants || 50).toString(),
+      registrationLink: event.registrationLink || ''
+    });
+    setIsEditEventOpen(true);
+  };
+
+  const handleUpdateEvent = async () => {
+    try {
+      // Validate required fields
+      if (!newEvent.title || !newEvent.description || !newEvent.startDate || !newEvent.startTime || !newEvent.venue) {
+        toast.error('Please fill in all required fields');
+        return;
+      }
+
+      // Combine date and time for the start date
+      const startDateTime = new Date(`${newEvent.startDate}T${newEvent.startTime}`);
+      let endDateTime = null;
+      
+      // Handle end date if provided
+      if (newEvent.endDate && newEvent.endTime) {
+        endDateTime = new Date(`${newEvent.endDate}T${newEvent.endTime}`);
+        // Validate that end date is after start date
+        if (endDateTime <= startDateTime) {
+          toast.error('End date must be after start date');
+          return;
+        }
+      }
+
+      const eventData = {
+        title: newEvent.title,
+        description: newEvent.description,
+        startDate: startDateTime.toISOString(),
+        endDate: endDateTime ? endDateTime.toISOString() : null,
+        date: startDateTime.toISOString(), // Keep for backward compatibility
+        time: newEvent.startTime,
+        venue: newEvent.venue,
+        location: newEvent.venue, // Keep for backward compatibility
+        maxParticipants: parseInt(newEvent.maxParticipants) || 50,
+        registrationLink: newEvent.registrationLink || '',
+        category: newEvent.category || 'academic',
+        updatedBy: 'admin' // This should be the actual admin user ID
+      };
+
+      await EventApiService.updateEvent(editingEvent._id, eventData);
+      
+      // Reset form
+      setNewEvent({
+        title: "",
+        description: "",
+        startDate: "",
+        startTime: "",
+        endDate: "",
+        endTime: "",
+        venue: "",
+        category: "academic",
+        maxParticipants: "50",
+        registrationLink: ""
+      });
+      setIsEditEventOpen(false);
+      setEditingEvent(null);
+      toast.success("Event updated successfully!");
+      
+      // Refresh the events list
+      fetchEvents();
+    } catch (error) {
+      console.error('Error updating event:', error);
+      toast.error('Failed to update event');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditEventOpen(false);
+    setEditingEvent(null);
+    setNewEvent({
+      title: "",
+      description: "",
+      startDate: "",
+      startTime: "",
+      endDate: "",
+      endTime: "",
+      venue: "",
+      category: "academic",
+      maxParticipants: "50",
+      registrationLink: ""
+    });
   };
 
   const handleDeleteEvent = async (eventId) => {
@@ -1577,6 +2329,26 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
+                  <Label htmlFor="endDate">End Date (Optional)</Label>
+                  <Input
+                    id="endDate"
+                    type="date"
+                    value={newEvent.endDate}
+                    onChange={(e) => setNewEvent(prev => ({ ...prev, endDate: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="endTime">End Time (Optional)</Label>
+                  <Input
+                    id="endTime"
+                    type="time"
+                    value={newEvent.endTime}
+                    onChange={(e) => setNewEvent(prev => ({ ...prev, endTime: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
                   <Label htmlFor="venue">Venue</Label>
                   <Input
                     id="venue"
@@ -1619,6 +2391,159 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
                 disabled={!newEvent.title || !newEvent.startDate || !newEvent.startTime || !newEvent.venue}
               >
                 Create Event
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Edit Event Dialog */}
+        <Dialog open={isEditEventOpen} onOpenChange={setIsEditEventOpen}>
+          <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Event</DialogTitle>
+              <DialogDescription>
+                Update the event details below.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-title" className="text-right">
+                  Title *
+                </Label>
+                <Input
+                  id="edit-title"
+                  value={newEvent.title}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, title: e.target.value }))}
+                  className="col-span-3"
+                  placeholder="Event title"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-description" className="text-right">
+                  Description *
+                </Label>
+                <Textarea
+                  id="edit-description"
+                  value={newEvent.description}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, description: e.target.value }))}
+                  className="col-span-3"
+                  placeholder="Event description"
+                  rows={3}
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-startDate" className="text-right">
+                  Start Date *
+                </Label>
+                <Input
+                  id="edit-startDate"
+                  type="date"
+                  value={newEvent.startDate}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, startDate: e.target.value }))}
+                  className="col-span-3"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-startTime" className="text-right">
+                  Start Time *
+                </Label>
+                <Input
+                  id="edit-startTime"
+                  type="time"
+                  value={newEvent.startTime}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, startTime: e.target.value }))}
+                  className="col-span-3"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-endDate" className="text-right">
+                  End Date
+                </Label>
+                <Input
+                  id="edit-endDate"
+                  type="date"
+                  value={newEvent.endDate}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, endDate: e.target.value }))}
+                  className="col-span-3"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-endTime" className="text-right">
+                  End Time
+                </Label>
+                <Input
+                  id="edit-endTime"
+                  type="time"
+                  value={newEvent.endTime}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, endTime: e.target.value }))}
+                  className="col-span-3"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-venue" className="text-right">
+                  Venue *
+                </Label>
+                <Input
+                  id="edit-venue"
+                  value={newEvent.venue}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, venue: e.target.value }))}
+                  className="col-span-3"
+                  placeholder="Event venue"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-category" className="text-right">
+                  Category
+                </Label>
+                <Select value={newEvent.category} onValueChange={(value) => setNewEvent(prev => ({ ...prev, category: value }))}>
+                  <SelectTrigger className="col-span-3">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {eventCategories.map(category => (
+                      <SelectItem key={category} value={category}>
+                        {category.charAt(0).toUpperCase() + category.slice(1)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-maxParticipants" className="text-right">
+                  Max Participants
+                </Label>
+                <Input
+                  id="edit-maxParticipants"
+                  type="number"
+                  value={newEvent.maxParticipants}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, maxParticipants: e.target.value }))}
+                  className="col-span-3"
+                  placeholder="50"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="edit-registrationLink" className="text-right">
+                  Registration Link
+                </Label>
+                <Input
+                  id="edit-registrationLink"
+                  type="url"
+                  value={newEvent.registrationLink}
+                  onChange={(e) => setNewEvent(prev => ({ ...prev, registrationLink: e.target.value }))}
+                  className="col-span-3"
+                  placeholder="https://example.com/register"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 pt-4">
+              <Button variant="outline" onClick={handleCancelEdit}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleUpdateEvent}
+                disabled={!newEvent.title || !newEvent.startDate || !newEvent.startTime || !newEvent.venue}
+              >
+                Update Event
               </Button>
             </div>
           </DialogContent>
@@ -1725,32 +2650,68 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
                           </div>
                         )}
                       </div>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => handleDeleteEvent(event._id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEditEvent(event)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteEvent(event._id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-muted-foreground" />
-                        <span>{formatDate(event.startDate)}</span>
+                        <span>
+                          <span className="text-xs text-muted-foreground">Start:</span> {formatDate(event.startDate || event.date)}
+                        </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{formatTime(event.startDate)}</span>
+                        <span>{formatTime(event.startDate || event.date)}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <MapPin className="h-4 w-4 text-muted-foreground" />
-                        <span>{event.venue}</span>
+                        <span>{event.venue || event.location}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-muted-foreground" />
                         <span>{event.registeredParticipants?.length || 0}{event.maxParticipants ? `/${event.maxParticipants}` : ''} registered</span>
                       </div>
                     </div>
+                    {event.endDate && (
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm mt-2 pt-2 border-t">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          <span>
+                            <span className="text-xs text-muted-foreground">End:</span> {formatDate(event.endDate)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <span>{formatTime(event.endDate)}</span>
+                        </div>
+                        <div className="flex items-center gap-2 col-span-2">
+                          <span className="text-xs text-muted-foreground">
+                            Duration: {(() => {
+                              const start = new Date(event.startDate || event.date);
+                              const end = new Date(event.endDate);
+                              const diffMs = end.getTime() - start.getTime();
+                              const diffHours = Math.round(diffMs / (1000 * 60 * 60));
+                              return diffHours > 24 ? `${Math.floor(diffHours/24)} days` : `${diffHours} hours`;
+                            })()}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

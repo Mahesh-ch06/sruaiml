@@ -629,8 +629,8 @@ app.post('/api/claim/:uid/:claimType', async (req, res) => {
     const { uid, claimType } = req.params;
 
     // Validate claim type
-    const validClaimTypes = ['checkIn', 'profileView', 'activity', 'event'];
-    if (!validClaimTypes.includes(claimType)) {
+    const validClaimTypes = ['checkIn', 'profileView', 'activity', 'event'] as const;
+    if (!validClaimTypes.includes(claimType as any)) {
       return res.status(400).json({ error: 'Invalid claim type' });
     }
 
@@ -641,7 +641,7 @@ app.post('/api/claim/:uid/:claimType', async (req, res) => {
     }
 
     // Check if already claimed today
-    const lastClaimDate = profile.dailyClaims?.[claimType];
+    const lastClaimDate = profile.dailyClaims?.[claimType as keyof typeof profile.dailyClaims];
     if (lastClaimDate) {
       const today = new Date().toDateString();
       const lastClaim = new Date(lastClaimDate).toDateString();
@@ -667,14 +667,57 @@ app.post('/api/claim/:uid/:claimType', async (req, res) => {
 app.post('/api/activity', async (req, res) => {
   try {
     const { userId, points, reason, type, createdBy } = req.body;
+    console.log(`🎯 Server: Processing activity claim - ${type} - ${reason} - ${points} points for user ${userId}`);
 
-    // For one-time rewards (bonus type), check if already claimed
+    // VALIDATION 1: Check for recent duplicate claims (last 5 seconds)
+    const fiveSecondsAgo = new Date(Date.now() - 5000);
+    const recentDuplicate = await ActivityPoint.findOne({
+      userId,
+      reason,
+      createdAt: { $gte: fiveSecondsAgo }
+    });
+    
+    if (recentDuplicate) {
+      console.log(`❌ Server: Blocked duplicate claim for ${reason} within 5 seconds`);
+      return res.status(400).json({ error: 'Duplicate claim detected. Please wait before claiming again.' });
+    }
+
+    // VALIDATION 2: For daily claims, check the profile's daily claims
+    if (reason.includes('Daily check-in')) {
+      const profile = await UserProfile.findOne({ uid: userId });
+      if (profile && profile.dailyClaims && profile.dailyClaims.checkIn) {
+        const today = new Date().toDateString();
+        const lastClaim = new Date(profile.dailyClaims.checkIn).toDateString();
+        
+        if (today === lastClaim) {
+          console.log(`❌ Server: Daily check-in already claimed today for user ${userId}`);
+          return res.status(400).json({ error: 'Already claimed today' });
+        }
+      }
+    }
+
+    // VALIDATION 3: For one-time rewards (bonus type), check if already claimed
     if (type === 'bonus' && reason.includes('One time reward')) {
       const existingActivity = await ActivityPoint.findOne({ userId, reason });
       if (existingActivity) {
+        console.log(`❌ Server: One-time reward already claimed: ${reason} for user ${userId}`);
         return res.status(400).json({ error: 'One-time reward already claimed' });
       }
     }
+
+    // VALIDATION 4: Rate limiting - max 10 claims per minute per user
+    const oneMinuteAgo = new Date(Date.now() - 60000);
+    const recentClaims = await ActivityPoint.countDocuments({
+      userId,
+      createdAt: { $gte: oneMinuteAgo }
+    });
+    
+    if (recentClaims >= 10) {
+      console.log(`❌ Server: Rate limit exceeded for user ${userId} (${recentClaims} claims in last minute)`);
+      return res.status(429).json({ error: 'Rate limit exceeded. Please wait before claiming more rewards.' });
+    }
+
+    console.log(`✅ Server: All validations passed, creating activity point`);
 
     // Create activity point
     const activityPoint = new ActivityPoint({
@@ -685,21 +728,26 @@ app.post('/api/activity', async (req, res) => {
       createdBy
     });
     await activityPoint.save();
+    console.log(`✅ Server: Activity point created with ID ${activityPoint._id}`);
 
     // Update user's total points
     const profile = await UserProfile.findOne({ uid: userId });
     if (profile) {
+      const oldPoints = profile.activityPoints;
+      
       if (type === 'earned' || type === 'bonus') {
         profile.activityPoints += points;
       } else if (type === 'spent' || type === 'penalty') {
         profile.activityPoints = Math.max(0, profile.activityPoints - points);
       }
+      
       await profile.save();
+      console.log(`✅ Server: Points updated for user ${userId}: ${oldPoints} → ${profile.activityPoints}`);
     }
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error adding activity point:', error);
+    console.error('❌ Server Error adding activity point:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

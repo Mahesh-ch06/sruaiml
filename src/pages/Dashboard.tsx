@@ -29,6 +29,7 @@ import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { ProfileCompletionDialog } from "@/components/profile/ProfileCompletionDialog";
 import { EventApiService } from "@/lib/api-service";
 import { Toaster, toast } from "sonner";
+import { FloatingParticles } from "@/components/design/EnhancedVisualDesign";
 import { RewardsStore } from "@/components/store/RewardsStore";
 
 const Dashboard = () => {
@@ -204,6 +205,9 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Floating Particles Background */}
+      <FloatingParticles />
+      
       <div className="border-b border-border bg-card/95 backdrop-blur-xl sticky top-0 z-50">
         <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3">
           <div className="flex items-center space-x-2 sm:space-x-4">
@@ -347,6 +351,7 @@ const Dashboard = () => {
             <EventsAndClubsPage 
               key={refreshKey}
               userRole={profile?.role}
+              userEmail={profile?.email}
               onNavigateToAdmin={() => setActiveSection("admin")}
             />
           )}
@@ -806,7 +811,7 @@ const Dashboard = () => {
        
        <FloatingAIChatbot />
        <Toaster richColors position="top-right" />
-      </div>
+    </div>
   );
 };
 

@@ -11,7 +11,7 @@ import {
   Plus, Minus, Award, Users, Calendar as CalendarIcon, 
   RefreshCw, Clock, Gift, ShoppingBag, CheckCircle, 
   Star, Zap, Trophy, Target, BookOpen, Gamepad2,
-  Timer, Lock, Sparkles
+  Timer, Lock, Sparkles, Shield
 } from "lucide-react";
 import { useEnhancedUserProfile } from "@/hooks/useEnhancedUserProfile";
 import { useAuth } from "@/hooks/useFirebaseAuth";
@@ -36,7 +36,7 @@ const formatDepartmentName = (department: string) => {
 
 export const NewProfilePage = () => {
   const { currentUser: user } = useAuth();
-  const { profile, loading, activityHistory, addActivityPoints, getDailyClaimStatus, updateProfile } = useEnhancedUserProfile();
+  const { profile, loading, activityHistory, addActivityPoints, getDailyClaimStatus, updateProfile, refreshProfile } = useEnhancedUserProfile();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [claimingStates, setClaimingStates] = useState<{[key: string]: boolean}>({});
   
@@ -46,18 +46,26 @@ export const NewProfilePage = () => {
     try {      
       // Prevent multiple clicks by checking if already processing this claim type
       if (claimingStates[claimType]) {
+        console.log(`Already processing ${claimType} claim`);
+        return;
+      }
+
+      // Check if user is logged in and profile exists
+      if (!user || !profile) {
+        toast.error('Please refresh the page and try again');
         return;
       }
 
       // Check if already claimed (canClaimDaily returns false when already claimed)
       if (!dailyClaimStatus[claimType]) {
-        toast.info('You have already claimed this reward today!');
+        toast.info('You have already claimed this reward today! Come back tomorrow 🌅');
         return;
       }
 
       // Set claiming state to prevent multiple submissions
       setClaimingStates(prev => ({ ...prev, [claimType]: true }));
-
+      
+      console.log(`Attempting to claim ${claimType} reward: ${points} points for ${reason}`);
       toast.loading('Claiming reward...', { id: 'claim-loading' });
       
       const success = await addActivityPoints(points, reason, 'earned', claimType);
@@ -66,12 +74,15 @@ export const NewProfilePage = () => {
       
       if (success) {
         toast.success(`🎉 Successfully earned ${points} points for ${reason}!`);
+        console.log(`Successfully claimed ${claimType} reward`);
       } else {
-        toast.error('Failed to earn points. Please try again.');
+        toast.error('Failed to earn points. Please try refreshing the page.');
+        console.error(`Failed to claim ${claimType} reward`);
       }
     } catch (error) {
+      console.error(`Error claiming ${claimType} reward:`, error);
       toast.dismiss('claim-loading');
-      toast.error('An error occurred. Please try again.');
+      toast.error('An error occurred. Please refresh the page and try again.');
     } finally {
       // Reset claiming state after request completes (success or failure)
       setClaimingStates(prev => ({ ...prev, [claimType]: false }));
@@ -82,18 +93,26 @@ export const NewProfilePage = () => {
     try {
       // Prevent multiple clicks by checking if already processing this reward
       if (claimingStates[reason]) {
+        console.log(`Already processing reward: ${reason}`);
+        return;
+      }
+
+      // Check if user is logged in and profile exists
+      if (!user || !profile) {
+        toast.error('Please refresh the page and try again');
         return;
       }
 
       // Check if already claimed by looking at activity history
       if (activityHistory.some(activity => activity.reason === reason)) {
-        toast.info('You have already claimed this one-time reward!');
+        toast.info('You have already claimed this one-time reward! 🏆');
         return;
       }
 
       // Set claiming state to prevent multiple submissions
       setClaimingStates(prev => ({ ...prev, [reason]: true }));
 
+      console.log(`Attempting one-time reward: ${points} points for ${reason}`);
       toast.loading('Claiming reward...', { id: 'claim-loading' });
       
       const success = await addActivityPoints(points, reason, 'bonus');
@@ -102,12 +121,15 @@ export const NewProfilePage = () => {
       
       if (success) {
         toast.success(`🎉 Successfully earned ${points} points for ${reason}!`);
+        console.log(`Successfully claimed one-time reward: ${reason}`);
       } else {
-        toast.error('Failed to earn points. Please try again.');
+        toast.error('Failed to earn points. Please try refreshing the page.');
+        console.error(`Failed to claim one-time reward: ${reason}`);
       }
     } catch (error) {
+      console.error(`Error claiming one-time reward ${reason}:`, error);
       toast.dismiss('claim-loading');
-      toast.error('An error occurred. Please try again.');
+      toast.error('An error occurred. Please refresh the page and try again.');
     } finally {
       // Reset claiming state after request completes (success or failure)
       setClaimingStates(prev => ({ ...prev, [reason]: false }));
@@ -297,21 +319,45 @@ export const NewProfilePage = () => {
       {/* Quick Actions */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Zap className="h-5 w-5" />
-            Quick Rewards & Daily Actions
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Earn points with daily check-ins and special one-time achievements. Daily actions reset every day, while achievement rewards can only be claimed once per account.
-          </p>
+          <div className="flex items-center justify-between">
+            <div className="flex-1">
+              <CardTitle className="flex items-center gap-2">
+                <Zap className="h-5 w-5" />
+                Quick Rewards & Daily Actions
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Earn points with daily check-ins and special one-time achievements. Daily actions reset every day, while achievement rewards can only be claimed once per account.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                toast.loading('Refreshing data...', { id: 'refresh' });
+                await refreshProfile();
+                toast.dismiss('refresh');
+                toast.success('Data refreshed! 🔄');
+              }}
+              className="flex items-center gap-2 shrink-0"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Refresh
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Button 
               variant={dailyClaimStatus.checkIn ? "default" : "secondary"} 
-              onClick={() => handleQuickPointsEarn(10, "Daily check-in", "checkIn")}
+              onClick={() => {
+                if (!user || !profile) {
+                  toast.error('Profile not loaded. Please refresh the page.');
+                  return;
+                }
+                handleQuickPointsEarn(10, "Daily check-in", "checkIn");
+              }}
               className="h-20 flex flex-col gap-2 relative"
-              disabled={!dailyClaimStatus.checkIn || claimingStates.checkIn}
+              disabled={!dailyClaimStatus.checkIn || claimingStates.checkIn || !user || !profile}
             >
               {!dailyClaimStatus.checkIn && (
                 <div className="absolute top-2 right-2">
@@ -327,16 +373,24 @@ export const NewProfilePage = () => {
               <div className="text-center">
                 <div className="font-medium">Daily Check-in</div>
                 <div className="text-xs text-muted-foreground">
-                  {claimingStates.checkIn ? "Claiming..." : dailyClaimStatus.checkIn ? "+10 pts" : "Claimed ✓"}
+                  {claimingStates.checkIn ? "Claiming..." : 
+                   !user || !profile ? "Loading..." :
+                   dailyClaimStatus.checkIn ? "+10 pts" : "Claimed ✓"}
                 </div>
               </div>
             </Button>
 
             <Button 
               variant={activityHistory.some(activity => activity.reason === "Welcome bonus - One time reward") ? "secondary" : "default"} 
-              onClick={() => handleOneTimeReward(50, "Welcome bonus - One time reward")}
+              onClick={() => {
+                if (!user || !profile) {
+                  toast.error('Profile not loaded. Please refresh the page.');
+                  return;
+                }
+                handleOneTimeReward(50, "Welcome bonus - One time reward");
+              }}
               className="h-20 flex flex-col gap-2 relative"
-              disabled={activityHistory.some(activity => activity.reason === "Welcome bonus - One time reward")}
+              disabled={activityHistory.some(activity => activity.reason === "Welcome bonus - One time reward") || !user || !profile}
             >
               {activityHistory.some(activity => activity.reason === "Welcome bonus - One time reward") && (
                 <div className="absolute top-2 right-2">
@@ -355,6 +409,10 @@ export const NewProfilePage = () => {
             <Button 
               variant={activityHistory.some(activity => activity.reason === "LinkedIn connection bonus - One time reward") ? "secondary" : "default"} 
               onClick={() => {
+                if (!user || !profile) {
+                  toast.error('Profile not loaded. Please refresh the page.');
+                  return;
+                }
                 if (!activityHistory.some(activity => activity.reason === "LinkedIn connection bonus - One time reward")) {
                   // Open LinkedIn profile in new tab
                   window.open("https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/", "_blank");
@@ -363,7 +421,7 @@ export const NewProfilePage = () => {
                 }
               }}
               className="h-20 flex flex-col gap-2 relative"
-              disabled={activityHistory.some(activity => activity.reason === "LinkedIn connection bonus - One time reward")}
+              disabled={activityHistory.some(activity => activity.reason === "LinkedIn connection bonus - One time reward") || !user || !profile}
             >
               {activityHistory.some(activity => activity.reason === "LinkedIn connection bonus - One time reward") && (
                 <div className="absolute top-2 right-2">
@@ -381,9 +439,15 @@ export const NewProfilePage = () => {
 
             <Button 
               variant={activityHistory.some(activity => activity.reason === "First Login Achievement - One time reward") ? "secondary" : "default"} 
-              onClick={() => handleOneTimeReward(35, "First Login Achievement - One time reward")}
+              onClick={() => {
+                if (!user || !profile) {
+                  toast.error('Profile not loaded. Please refresh the page.');
+                  return;
+                }
+                handleOneTimeReward(35, "First Login Achievement - One time reward");
+              }}
               className="h-20 flex flex-col gap-2 relative"
-              disabled={activityHistory.some(activity => activity.reason === "First Login Achievement - One time reward")}
+              disabled={activityHistory.some(activity => activity.reason === "First Login Achievement - One time reward") || !user || !profile}
             >
               {activityHistory.some(activity => activity.reason === "First Login Achievement - One time reward") && (
                 <div className="absolute top-2 right-2">
@@ -400,11 +464,22 @@ export const NewProfilePage = () => {
             </Button>
           </div>
           
-          <div className="mt-4 p-3 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
-            <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
-              <Timer className="h-4 w-4" />
-              <span className="font-medium">Daily Reset:</span>
-              <span>Only "Daily Check-in" resets at midnight. Achievement rewards are one-time only!</span>
+          {/* Status and Safety Information */}
+          <div className="space-y-3 mt-4">
+            <div className="p-3 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg border border-blue-200 dark:border-blue-800">
+              <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
+                <Timer className="h-4 w-4" />
+                <span className="font-medium">Daily Reset:</span>
+                <span>Only "Daily Check-in" resets at midnight. Achievement rewards are one-time only!</span>
+              </div>
+            </div>
+            
+            <div className="p-3 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 rounded-lg border border-green-200 dark:border-green-800">
+              <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-300">
+                <Shield className="h-4 w-4" />
+                <span className="font-medium">Anti-Exploit Protection:</span>
+                <span>Claims are validated server-side to prevent abuse. If a button doesn't work, try refreshing! 🛡️</span>
+              </div>
             </div>
           </div>
         </CardContent>

@@ -8,13 +8,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3001', // Proxy API calls to backend server during development
-        changeOrigin: true,
-        secure: false,
-      },
-    },
+    // Remove proxy in development - use Vercel serverless functions directly
   },
   plugins: [
     react(),

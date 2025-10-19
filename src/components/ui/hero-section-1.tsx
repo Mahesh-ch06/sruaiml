@@ -338,6 +338,16 @@ export function HeroSection() {
                                 <h3 className="text-lg font-semibold text-gray-900 mb-2">Certifications</h3>
                                 <p className="text-gray-600">Earn certificates that validate your skills and enhance your professional profile.</p>
                             </div>
+                            
+                            <div className="p-6 rounded-xl border border-gray-200 hover:border-yellow-300 transition-colors">
+                                <div className="w-10 h-10 bg-yellow-600 rounded-lg flex items-center justify-center mb-4">
+                                    <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <h3 className="text-lg font-semibold text-gray-900 mb-2">Hackathons & Challenges</h3>
+                                <p className="text-gray-600">Participate in exciting hackathons, solve real-world problem statements, and win amazing prizes.</p>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -613,6 +623,7 @@ export function HeroSection() {
 const menuItems = [
     { name: 'Features', href: '#features' },
     { name: 'Solution', href: '#solution' },
+    { name: 'Hackathons', href: '/hackathons' },
     { name: 'Pricing', href: '#pricing' },
     { name: 'About', href: '#about' },
 ]

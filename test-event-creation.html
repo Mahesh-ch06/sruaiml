@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Event Creation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        button.danger {
+            background: #dc3545;
+        }
+        
+        button.danger:hover {
+            background: #c82333;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .events-list {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .event-item {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+        }
+        
+        .event-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .event-details {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎯 Event Creation Test</h1>
+    
+    <div class="form-container">
+        <h2>Create New Event</h2>
+        <form id="eventForm">
+            <div class="form-group">
+                <label for="title">Event Title *</label>
+                <input type="text" id="title" name="title" placeholder="e.g., AI Workshop Series" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description *</label>
+                <textarea id="description" name="description" rows="4" placeholder="Describe your event in detail..." required></textarea>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label for="startDate">Start Date *</label>
+                    <input type="date" id="startDate" name="startDate" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="startTime">Start Time *</label>
+                    <input type="time" id="startTime" name="startTime" required>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label for="venue">Venue *</label>
+                    <input type="text" id="venue" name="venue" placeholder="e.g., Main Auditorium" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="academic">Academic</option>
+                        <option value="workshop">Workshop</option>
+                        <option value="seminar">Seminar</option>
+                        <option value="competition">Competition</option>
+                        <option value="social">Social</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label for="maxParticipants">Max Participants</label>
+                    <input type="number" id="maxParticipants" name="maxParticipants" value="50" min="1">
+                </div>
+                
+                <div class="form-group">
+                    <label for="registrationLink">Registration Link (Optional)</label>
+                    <input type="url" id="registrationLink" name="registrationLink" placeholder="https://example.com/register">
+                </div>
+            </div>
+            
+            <button type="submit">✨ Create Event</button>
+            <button type="button" onclick="loadEvents()">🔄 Refresh Events</button>
+            <button type="button" onclick="clearForm()" class="danger">🗑️ Clear Form</button>
+        </form>
+        
+        <div id="status"></div>
+    </div>
+    
+    <div class="events-list">
+        <h2>📅 Current Events</h2>
+        <div id="eventsList">
+            <div class="loading">Loading events...</div>
+        </div>
+    </div>
+
+    <script>
+        // Set default date to tomorrow
+        document.addEventListener('DOMContentLoaded', function() {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('startDate').value = tomorrow.toISOString().split('T')[0];
+            
+            // Set default time to 10:00 AM
+            document.getElementById('startTime').value = '10:00';
+            
+            // Load existing events
+            loadEvents();
+        });
+
+        async function createEvent(formData) {
+            const eventData = {
+                title: formData.get('title'),
+                description: formData.get('description'),
+                date: new Date(`${formData.get('startDate')}T${formData.get('startTime')}`).toISOString(),
+                time: formData.get('startTime'),
+                location: formData.get('venue'),
+                venue: formData.get('venue'),
+                category: formData.get('category'),
+                maxParticipants: parseInt(formData.get('maxParticipants')) || 50,
+                registrationLink: formData.get('registrationLink') || '',
+                createdBy: 'test-admin',
+                status: 'upcoming'
+            };
+
+            console.log('Creating event with data:', eventData);
+
+            try {
+                const response = await fetch('/api/events', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(eventData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                console.log('Event created successfully:', result);
+                return result;
+            } catch (error) {
+                console.error('Error creating event:', error);
+                throw error;
+            }
+        }
+
+        async function loadEvents() {
+            const eventsList = document.getElementById('eventsList');
+            eventsList.innerHTML = '<div class="loading">Loading events...</div>';
+
+            try {
+                const response = await fetch('/api/events?limit=50');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const events = await response.json();
+                console.log('Loaded events:', events);
+
+                if (events.length === 0) {
+                    eventsList.innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: #666;">
+                            <h3>🎪 No Events Found</h3>
+                            <p>Create your first event to get started!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                eventsList.innerHTML = events.map(event => `
+                    <div class="event-item">
+                        <div class="event-title">${event.title}</div>
+                        <div class="event-details">
+                            <p><strong>📝 Description:</strong> ${event.description}</p>
+                            <p><strong>📅 Date:</strong> ${new Date(event.date || event.startDate).toLocaleDateString()}</p>
+                            <p><strong>🕐 Time:</strong> ${new Date(event.date || event.startDate).toLocaleTimeString()}</p>
+                            <p><strong>📍 Venue:</strong> ${event.venue || event.location}</p>
+                            <p><strong>🏷️ Category:</strong> ${event.category}</p>
+                            <p><strong>👥 Max Participants:</strong> ${event.maxParticipants}</p>
+                            ${event.registrationLink ? `<p><strong>🔗 Registration:</strong> <a href="${event.registrationLink}" target="_blank">Register Here</a></p>` : ''}
+                        </div>
+                        <button onclick="deleteEvent('${event._id}')" class="danger" style="margin-top: 10px;">Delete Event</button>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Error loading events:', error);
+                eventsList.innerHTML = `
+                    <div class="error">
+                        <strong>❌ Error loading events:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        async function deleteEvent(eventId) {
+            if (!confirm('Are you sure you want to delete this event?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/events/${eventId}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to delete event');
+                }
+
+                showStatus('Event deleted successfully!', 'success');
+                loadEvents();
+            } catch (error) {
+                console.error('Error deleting event:', error);
+                showStatus(`Error deleting event: ${error.message}`, 'error');
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('eventForm').reset();
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('startDate').value = tomorrow.toISOString().split('T')[0];
+            document.getElementById('startTime').value = '10:00';
+            showStatus('Form cleared!', 'success');
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = `status ${type}`;
+            statusDiv.textContent = message;
+            
+            setTimeout(() => {
+                statusDiv.className = '';
+                statusDiv.textContent = '';
+            }, 5000);
+        }
+
+        // Handle form submission
+        document.getElementById('eventForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitButton = this.querySelector('button[type="submit"]');
+            
+            // Validate required fields
+            const requiredFields = ['title', 'description', 'startDate', 'startTime', 'venue'];
+            for (let field of requiredFields) {
+                if (!formData.get(field)) {
+                    showStatus(`Please fill in the ${field} field`, 'error');
+                    return;
+                }
+            }
+
+            // Disable submit button during request
+            submitButton.disabled = true;
+            submitButton.textContent = '⏳ Creating Event...';
+
+            try {
+                await createEvent(formData);
+                showStatus('🎉 Event created successfully!', 'success');
+                clearForm();
+                loadEvents();
+            } catch (error) {
+                showStatus(`❌ Error creating event: ${error.message}`, 'error');
+            } finally {
+                // Re-enable submit button
+                submitButton.disabled = false;
+                submitButton.textContent = '✨ Create Event';
+            }
+        });
+    </script>
+</body>
+</html>
