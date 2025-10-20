@@ -300,9 +300,10 @@ export const PointsStore: React.FC<PointsStoreProps> = ({
           return b.price - a.price;
         case 'popularity':
           return b.popularity - a.popularity;
-        case 'rarity':
+        case 'rarity': {
           const rarityOrder = { common: 1, rare: 2, epic: 3, legendary: 4 };
           return rarityOrder[b.rarity] - rarityOrder[a.rarity];
+        }
         default:
           return b.popularity - a.popularity;
       }

@@ -233,6 +233,7 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
           return;
         }
       } catch (apiError) {
+        console.warn('Failed to load users from API:', apiError);
       }
       
       // Fallback to enhanced mock data if API fails

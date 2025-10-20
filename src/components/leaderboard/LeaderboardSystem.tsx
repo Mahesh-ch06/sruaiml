@@ -173,7 +173,7 @@ export const LeaderboardSystem: React.FC<LeaderboardProps> = ({
   };
 
   const filterAndSortData = () => {
-    let filtered = [...leaderboardData];
+    const filtered = [...leaderboardData];
 
     // Sort by category
     filtered.sort((a, b) => {

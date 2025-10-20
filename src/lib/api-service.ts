@@ -1,8 +1,31 @@
 // Client-side API service for making HTTP requests to our backend
-const API_BASE_URL = '/api';
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+// Event interface for client-side usage
+interface Event {
+  id: string;
+  title: string;
+  description: string;
+  startDate: string;
+  startTime: string;
+  endDate?: string;
+  endTime?: string;
+  venue: string;
+  category: string;
+  status: 'upcoming' | 'ongoing' | 'completed' | 'cancelled';
+  maxParticipants?: number;
+  registrationLink?: string;
+  registeredParticipants?: string[];
+  createdAt: string;
+  updatedAt: string;
+  isLocal?: boolean;
+}
 
 // Development mode detection
 const isDevelopment = import.meta.env.DEV;
+
+// Production mode detection
+const isProduction = import.meta.env.PROD;
 
 // Simple cache to reduce API calls
 const cache = new Map();
@@ -30,42 +53,24 @@ function initializeDevelopmentEvents(): any[] {
     console.error('Error loading events from localStorage:', error);
   }
   
-  // Default sample events if nothing in storage
-  const defaultEvents = [
+  // Default events for development
+  const defaultEvents: Event[] = [
     {
-      _id: 'dev-1',
-      title: 'AI Workshop Series',
-      description: 'Learn the fundamentals of Artificial Intelligence and Machine Learning in this comprehensive workshop series.',
-      category: 'workshop',
-      startDate: '2025-10-25T10:00:00.000Z',
-      date: '2025-10-25T10:00:00.000Z',
-      venue: 'Main Auditorium',
-      location: 'Main Auditorium',
-      maxParticipants: 50,
-      registeredParticipants: [],
-      registrationLink: 'https://example.com/register',
-      status: 'upcoming',
-      createdBy: 'admin',
-      organizer: 'AIML Club',
-      createdAt: '2025-10-19T12:00:00.000Z',
-      updatedAt: '2025-10-19T12:00:00.000Z'
-    },
-    {
-      _id: 'dev-2',
-      title: 'Machine Learning Bootcamp',
-      description: 'Intensive 3-day bootcamp covering supervised and unsupervised learning algorithms.',
+      id: 'hack-with-stack-2024',
+      title: 'Hack with Stack',
+      description: 'Build. Break. Ship.',
+      startDate: '2025-11-16',
+      startTime: '09:00',
+      endDate: '2025-11-17', 
+      endTime: '12:59',
+      venue: 'Hybrid',
       category: 'academic',
-      startDate: '2025-10-30T09:00:00.000Z',
-      date: '2025-10-30T09:00:00.000Z',
-      venue: 'Computer Lab 1',
-      location: 'Computer Lab 1',
-      maxParticipants: 30,
-      registeredParticipants: [],
       status: 'upcoming',
-      createdBy: 'admin',
-      organizer: 'AIML Club',
-      createdAt: '2025-10-19T12:00:00.000Z',
-      updatedAt: '2025-10-19T12:00:00.000Z'
+      maxParticipants: 1000,
+      registrationLink: 'https://hack-with-stack.devfolio.co/application',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      registeredParticipants: Array.from({ length: 346 }, (_, i) => `participant-${i + 1}`)
     }
   ];
   
@@ -118,6 +123,23 @@ function getDevelopmentEvents(): any[] {
   } catch (error) {
     console.error('❌ Error getting development events:', error);
     return initializeDevelopmentEvents();
+  }
+}
+
+// Reset development events to default (including the new Hack with Stack event)
+function resetDevelopmentEvents(): any[] {
+  if (!isDevelopment) {
+    console.log('🚫 Not in development mode, cannot reset events');
+    return [];
+  }
+  
+  try {
+    localStorage.removeItem(DEVELOPMENT_STORAGE_KEY);
+    console.log('🗑️ Cleared existing events from localStorage');
+    return initializeDevelopmentEvents();
+  } catch (error) {
+    console.error('❌ Error resetting development events:', error);
+    return [];
   }
 }
 
@@ -186,13 +208,13 @@ function setCachedData(key: string, data: any): void {
 
 export class EventApiService {
   static async getEvents(limit: number = 20): Promise<any[]> {
-    console.log(`🔍 Getting events (limit: ${limit})`);
+    console.log(`🔍 Getting events (limit: ${limit}) - Mode: ${isProduction ? 'Production' : 'Development'}`);
     
     try {
       const response = await throttledFetch(`${API_BASE_URL}/events?limit=${limit}`);
       
       if (response.status === 429) {
-        console.warn('Rate limited. Using development fallback.');
+        console.warn('Rate limited. Using fallback.');
         throw new Error('Rate limited');
       }
       
@@ -204,18 +226,19 @@ export class EventApiService {
       console.log('✅ Got events from API:', data.length);
       return data;
     } catch (error) {
-      console.warn('API not available, using development data:', error.message);
+      console.warn(`API not available (${API_BASE_URL}):`, error.message);
       
-      // In development mode, return fresh development data
+      // Only use localStorage fallback in development mode
       if (isDevelopment) {
+        console.log('🚧 Development mode: using localStorage fallback');
         const events = getDevelopmentEvents();
         const limitedEvents = events.slice(0, limit);
-        console.log('🚧 Development mode: returning', limitedEvents.length, 'events');
+        console.log('📦 Returning', limitedEvents.length, 'events from localStorage');
         return limitedEvents;
       }
       
-      // Return empty array if no development fallback
-      console.error('No API and not in development mode');
+      // In production, always try to return from API or empty array
+      console.error('🚨 Production mode: API unavailable, returning empty array');
       return [];
     }
   }
@@ -284,11 +307,11 @@ export class EventApiService {
       console.log('✅ Event created via API:', data);
       return data;
     } catch (error) {
-      console.warn('API not available, storing event locally:', error.message);
+      console.warn(`API not available (${API_BASE_URL}):`, error.message);
       
-      // In development mode, store locally using persistent storage
+      // Only allow local storage in development mode
       if (isDevelopment) {
-        console.log('🚧 Development mode detected, creating local event');
+        console.log('🚧 Development mode: creating local event');
         console.log('📋 Event data received:', eventData);
         
         const newEvent = {
@@ -312,7 +335,9 @@ export class EventApiService {
         }
       }
       
-      throw error;
+      // In production, always require API to be working
+      console.error('🚨 Production mode: Cannot create event without API access');
+      throw new Error('Event creation failed. Please try again later.');
     }
   }
 
@@ -486,5 +511,10 @@ export class EventApiService {
       
       throw error;
     }
+  }
+
+  static resetToDefaultEvents(): any[] {
+    console.log('🔄 Resetting events to default...');
+    return resetDevelopmentEvents();
   }
 }

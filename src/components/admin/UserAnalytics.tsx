@@ -242,7 +242,7 @@ export const UserAnalytics: React.FC<UserAnalyticsProps> = ({ ProfileService, us
       // Activity heatmap (simulated)
       const activityHeatmap = [];
       const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      for (let day of days) {
+      for (const day of days) {
         for (let hour = 0; hour < 24; hour++) {
           activityHeatmap.push({
             hour,

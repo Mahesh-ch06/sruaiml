@@ -338,7 +338,7 @@ const Dashboard = () => {
         </aside>
 
         {/* Main Content - Enhanced Mobile Optimization */}
-        <main className="flex-1 p-2 sm:p-3 md:p-6 lg:p-8 min-h-screen overflow-x-hidden">
+        <main className="flex-1 p-2 sm:p-3 md:p-6 lg:p-8 min-h-screen overflow-x-hidden overflow-y-auto">
           {activeSection === "profile" && <NewProfilePage />}
           {activeSection === "points" && (
             <ActivityPointsDisplay 

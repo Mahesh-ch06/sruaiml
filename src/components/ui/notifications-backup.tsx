@@ -7,16 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/compon
 import { Bell, Check, X, Calendar, Award, MessageSquare, Users, AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useNotificationsDB } from "@/hooks/useDatabaseHooks";
-import { useAuth } from "@/hooks/useFirebaseAuth";ct, { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Bell, Check, X, Calendar, Award, MessageSquare, Users, AlertCircle, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
-import { useNotificationsDB } from "@/hooks/useDatabaseHooks";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useFirebaseAuth";
 
 export interface Notification {
   id: string;
@@ -133,8 +124,8 @@ const formatTimeAgo = (timestamp: Date) => {
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   onNotificationUpdate
 }) => {
-  const { user } = useAuth();
-  const userId = user?.email?.split('@')[0] || 'default-user-id';
+  const { currentUser } = useAuth();
+  const userId = currentUser?.email?.split('@')[0] || 'default-user-id';
   
   // MongoDB Integration Hook
   const {
@@ -146,7 +137,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     markAllAsRead,
     deleteNotification,
     refetch
-  } = useNotificationsDB();
+  } = useNotificationsDB(userId);
 
   const [isOpen, setIsOpen] = useState(false);
 
