@@ -65,7 +65,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         toast.success('Account created! Please check your email for verification.');
       }
     } catch (error: any) {
-      console.error('Signup error:', error);
       
       // Handle specific Firebase errors
       switch (error.code) {
@@ -87,7 +86,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       await signInWithEmailAndPassword(auth, email, password);
       toast.success('Successfully signed in!');
     } catch (error: any) {
-      console.error('Login error:', error);
       
       switch (error.code) {
         case 'auth/user-not-found':
@@ -123,7 +121,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         toast.success(`Welcome back ${result.user.displayName || 'User'}!`);
       }
     } catch (error: any) {
-      console.error('Google sign-in error:', error);
       
       switch (error.code) {
         case 'auth/operation-not-allowed':
@@ -152,7 +149,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       await signOut(auth);
       toast.success('Successfully signed out!');
     } catch (error: any) {
-      console.error('Logout error:', error);
       throw new Error('Failed to sign out. Please try again.');
     }
   };
@@ -163,7 +159,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       await sendPasswordResetEmail(auth, email);
       toast.success('Password reset email sent! Check your inbox.');
     } catch (error: any) {
-      console.error('Password reset error:', error);
       
       switch (error.code) {
         case 'auth/user-not-found':
@@ -184,7 +179,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         toast.success('Profile updated successfully!');
       }
     } catch (error: any) {
-      console.error('Profile update error:', error);
       throw new Error('Failed to update profile. Please try again.');
     }
   };
@@ -202,7 +196,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         toast.success('Password updated successfully!');
       }
     } catch (error: any) {
-      console.error('Password update error:', error);
       
       switch (error.code) {
         case 'auth/wrong-password':
@@ -225,7 +218,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         toast.success('Verification email sent! Check your inbox.');
       }
     } catch (error: any) {
-      console.error('Email verification error:', error);
       throw new Error('Failed to send verification email. Please try again.');
     }
   };

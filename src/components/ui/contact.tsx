@@ -123,7 +123,6 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
     try {
       await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
       onSubmit?.(formData);
-      console.log("Support ticket submitted:", formData);
       
       // Reset form after successful submission
       setFormData({
@@ -136,7 +135,6 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       
       alert("Support ticket submitted successfully! We'll get back to you within 24 hours.");
     } catch (error) {
-      console.error("Error submitting form:", error);
       alert("There was an error submitting your request. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -159,13 +157,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
       id: 'orders', 
       label: 'My Orders', 
       icon: <History className="h-4 w-4" />, 
-      onClick: () => console.log('Navigate to orders') 
     },
     { 
       id: 'profile', 
       label: 'Profile', 
       icon: <Users className="h-4 w-4" />, 
-      onClick: () => console.log('Navigate to profile') 
     },
     { 
       id: 'help', 

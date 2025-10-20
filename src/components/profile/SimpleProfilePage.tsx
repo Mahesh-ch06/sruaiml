@@ -46,7 +46,6 @@ export const NewProfilePage = () => {
     try {      
       // Prevent multiple clicks by checking if already processing this claim type
       if (claimingStates[claimType]) {
-        console.log(`Already processing ${claimType} claim`);
         return;
       }
 
@@ -65,7 +64,6 @@ export const NewProfilePage = () => {
       // Set claiming state to prevent multiple submissions
       setClaimingStates(prev => ({ ...prev, [claimType]: true }));
       
-      console.log(`Attempting to claim ${claimType} reward: ${points} points for ${reason}`);
       toast.loading('Claiming reward...', { id: 'claim-loading' });
       
       const success = await addActivityPoints(points, reason, 'earned', claimType);
@@ -74,13 +72,10 @@ export const NewProfilePage = () => {
       
       if (success) {
         toast.success(`🎉 Successfully earned ${points} points for ${reason}!`);
-        console.log(`Successfully claimed ${claimType} reward`);
       } else {
         toast.error('Failed to earn points. Please try refreshing the page.');
-        console.error(`Failed to claim ${claimType} reward`);
       }
     } catch (error) {
-      console.error(`Error claiming ${claimType} reward:`, error);
       toast.dismiss('claim-loading');
       toast.error('An error occurred. Please refresh the page and try again.');
     } finally {
@@ -93,7 +88,6 @@ export const NewProfilePage = () => {
     try {
       // Prevent multiple clicks by checking if already processing this reward
       if (claimingStates[reason]) {
-        console.log(`Already processing reward: ${reason}`);
         return;
       }
 
@@ -112,7 +106,6 @@ export const NewProfilePage = () => {
       // Set claiming state to prevent multiple submissions
       setClaimingStates(prev => ({ ...prev, [reason]: true }));
 
-      console.log(`Attempting one-time reward: ${points} points for ${reason}`);
       toast.loading('Claiming reward...', { id: 'claim-loading' });
       
       const success = await addActivityPoints(points, reason, 'bonus');
@@ -121,13 +114,10 @@ export const NewProfilePage = () => {
       
       if (success) {
         toast.success(`🎉 Successfully earned ${points} points for ${reason}!`);
-        console.log(`Successfully claimed one-time reward: ${reason}`);
       } else {
         toast.error('Failed to earn points. Please try refreshing the page.');
-        console.error(`Failed to claim one-time reward: ${reason}`);
       }
     } catch (error) {
-      console.error(`Error claiming one-time reward ${reason}:`, error);
       toast.dismiss('claim-loading');
       toast.error('An error occurred. Please refresh the page and try again.');
     } finally {

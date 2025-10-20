@@ -182,7 +182,6 @@ export const EnhancedRewardsStore = () => {
         setFavorites(JSON.parse(saved));
       }
     } catch (error) {
-      console.warn('Failed to load favorites:', error);
     }
   };
 
@@ -192,7 +191,6 @@ export const EnhancedRewardsStore = () => {
       localStorage.setItem(`favorites_${currentUser?.uid}`, JSON.stringify(newFavorites));
       setFavorites(newFavorites);
     } catch (error) {
-      console.warn('Failed to save favorites:', error);
     }
   };
 
@@ -343,7 +341,6 @@ export const EnhancedRewardsStore = () => {
       
       toast.success(`Successfully redeemed ${selectedReward.name}! Your order will be processed within 24 hours.`);
     } catch (error) {
-      console.error('Error processing redemption:', error);
       toast.error(error instanceof Error ? error.message : "Failed to process redemption. Please try again.");
     } finally {
       setLoading(false);
@@ -1540,7 +1537,6 @@ export const EnhancedRewardsStore = () => {
         <div className="fixed inset-0 z-50 bg-background overflow-y-auto h-screen w-screen">
           <ContactSection 
             onSubmit={(data) => {
-              console.log('Support request submitted:', data);
               toast.success('Support request submitted successfully! We\'ll get back to you within 24 hours.');
               setShowContactSupport(false);
             }}

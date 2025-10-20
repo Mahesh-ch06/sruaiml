@@ -91,7 +91,7 @@ const Dashboard = () => {
       await logout();
       navigate("/");
     } catch (error) {
-      console.error("Error signing out:", error);
+      // Handle error silently
     }
   };
 

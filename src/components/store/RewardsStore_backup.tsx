@@ -219,7 +219,6 @@ export const RewardsStore = () => {
         setFavorites(JSON.parse(saved));
       }
     } catch (error) {
-      console.warn('Failed to load favorites:', error);
     }
   };
 
@@ -229,7 +228,6 @@ export const RewardsStore = () => {
       localStorage.setItem(`favorites_${currentUser?.uid}`, JSON.stringify(newFavorites));
       setFavorites(newFavorites);
     } catch (error) {
-      console.warn('Failed to save favorites:', error);
     }
   };
 
@@ -410,7 +408,6 @@ export const RewardsStore = () => {
       
       toast.success(`Successfully redeemed ${selectedReward.name}! Your order will be processed within 24 hours.`);
     } catch (error) {
-      console.error('Error processing redemption:', error);
       toast.error(error instanceof Error ? error.message : "Failed to process redemption. Please try again.");
     } finally {
       setLoading(false);
@@ -502,7 +499,6 @@ export const RewardsStore = () => {
         `Refund request submitted successfully! An admin will review your request. You will be notified once it's processed.`
       );
     } catch (error) {
-      console.error('Error submitting refund request:', error);
       toast.error(error instanceof Error ? error.message : "Failed to submit refund request. Please contact support.");
     } finally {
       setLoading(false);

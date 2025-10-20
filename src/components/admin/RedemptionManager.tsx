@@ -310,7 +310,6 @@ export const RedemptionManager = () => {
         toast.success(`Refund request rejected. Order status restored.`);
       }
     } catch (error) {
-      console.error('Error processing refund:', error);
       toast.error(error instanceof Error ? error.message : "Failed to process refund. Please try again.");
     } finally {
       setLoading(false);

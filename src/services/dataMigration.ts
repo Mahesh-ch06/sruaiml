@@ -21,7 +21,6 @@ export class DataMigrationService {
       if (savedProfiles) {
         try {
           const profilesArray = JSON.parse(savedProfiles);
-          console.log('Found profiles to migrate:', profilesArray.length);
 
           for (const profile of profilesArray) {
             try {
@@ -54,14 +53,11 @@ export class DataMigrationService {
                 }
                 
                 migratedCount++;
-                console.log(`Migrated profile for ${profile.email}`);
               }
             } catch (error) {
-              console.error(`Failed to migrate profile ${profile.email}:`, error);
             }
           }
         } catch (error) {
-          console.error('Error parsing profiles from localStorage:', error);
         }
       }
 
@@ -69,7 +65,6 @@ export class DataMigrationService {
       if (savedHistory) {
         try {
           const historyArray = JSON.parse(savedHistory);
-          console.log('Found activity history to migrate:', historyArray.length);
 
           for (const activity of historyArray) {
             try {
@@ -83,14 +78,11 @@ export class DataMigrationService {
 
               if (!isDuplicate) {
                 await MongoProfileService.addActivityPoint(activity);
-                console.log(`Migrated activity: ${activity.reason} for user ${activity.userId}`);
               }
             } catch (error) {
-              console.error(`Failed to migrate activity ${activity.reason}:`, error);
             }
           }
         } catch (error) {
-          console.error('Error parsing activity history from localStorage:', error);
         }
       }
 
@@ -113,7 +105,6 @@ export class DataMigrationService {
       };
 
     } catch (error: any) {
-      console.error('Migration failed:', error);
       return {
         success: false,
         message: `Migration failed: ${error.message}`,

@@ -44,14 +44,11 @@ export class TransactionDataService {
    */
   static async getAllTransactionData(): Promise<TransactionData[]> {
     try {
-      console.log("🔍 Starting to fetch all transaction data...");
       
       // Get all users first
       const users = await MongoProfileService.getAllProfilesAdmin();
-      console.log(`📋 Found ${users.length} users`);
       
       if (users.length === 0) {
-        console.log("⚠️ No users found in the system");
         return [];
       }
       
@@ -60,9 +57,7 @@ export class TransactionDataService {
       
       for (const user of users) {
         try {
-          console.log(`🔄 Fetching transactions for user: ${user.fullName || user.email}`);
           const userTransactions = await MongoProfileService.getUserActivityHistory(user.uid);
-          console.log(`📊 Found ${userTransactions.length} transactions for user ${user.fullName || user.email}`);
           
           // Transform and add user info to each transaction
           const enhancedTransactions = userTransactions.map(transaction => ({
@@ -82,11 +77,9 @@ export class TransactionDataService {
           
           allTransactions.push(...enhancedTransactions);
         } catch (error) {
-          console.error(`❌ Failed to get transactions for user ${user.uid}:`, error);
         }
       }
       
-      console.log(`✅ Total transactions collected: ${allTransactions.length}`);
       
       // Sort by creation date (newest first)
       return allTransactions.sort((a, b) => 
@@ -94,7 +87,6 @@ export class TransactionDataService {
       );
       
     } catch (error) {
-      console.error('❌ Error getting all transaction data:', error);
       throw error;
     }
   }
@@ -127,7 +119,6 @@ export class TransactionDataService {
       }));
       
     } catch (error) {
-      console.error(`Error getting transaction data for user ${userId}:`, error);
       throw error;
     }
   }
@@ -210,7 +201,6 @@ export class TransactionDataService {
       };
       
     } catch (error) {
-      console.error('Error calculating transaction stats:', error);
       throw error;
     }
   }
@@ -260,7 +250,6 @@ export class TransactionDataService {
       return csvRows.join('\n');
       
     } catch (error) {
-      console.error('Error exporting transactions to CSV:', error);
       throw error;
     }
   }
@@ -286,7 +275,6 @@ export class TransactionDataService {
       }
       
     } catch (error) {
-      console.error('Error downloading transaction data:', error);
       throw error;
     }
   }

@@ -352,9 +352,7 @@ export async function initializeSampleData(userId: string) {
       await NotificationService.createNotification(notification);
     }
     
-    console.log('✅ Sample data initialized successfully');
     
   } catch (error) {
-    console.error('❌ Error initializing sample data:', error);
   }
 }

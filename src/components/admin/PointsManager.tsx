@@ -51,7 +51,6 @@ export const PointsManager = ({
       setPointsForm({ points: "", reason: "" });
       onCloseAddPoints();
     } catch (error) {
-      console.error('Error adding points:', error);
       toast.error('Failed to add points. Please try again.');
     } finally {
       setIsProcessing(false);
@@ -77,7 +76,6 @@ export const PointsManager = ({
       setPointsForm({ points: "", reason: "" });
       onCloseRemovePoints();
     } catch (error) {
-      console.error('Error removing points:', error);
       toast.error('Failed to remove points. Please try again.');
     } finally {
       setIsProcessing(false);

@@ -64,7 +64,6 @@ export const useUserProfileDB = (userId: string) => {
       setProfile(profileData);
       setError(null);
     } catch (err) {
-      console.error('Error fetching profile:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch profile');
     } finally {
       setLoading(false);
@@ -77,7 +76,6 @@ export const useUserProfileDB = (userId: string) => {
       setProfile(updatedProfile);
       return updatedProfile;
     } catch (err) {
-      console.error('Error updating profile:', err);
       throw err;
     }
   };
@@ -115,7 +113,6 @@ export const useActivityPointsDB = (userId: string) => {
       setStats(statsData);
       setError(null);
     } catch (err) {
-      console.error('Error fetching activities:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch activities');
     } finally {
       setLoading(false);
@@ -128,7 +125,6 @@ export const useActivityPointsDB = (userId: string) => {
       await fetchActivities(); // Refresh data
       return newActivity;
     } catch (err) {
-      console.error('Error adding activity:', err);
       throw err;
     }
   };
@@ -167,7 +163,6 @@ export const useNotificationsDB = (userId: string) => {
       setUnreadCount(unreadData.count);
       setError(null);
     } catch (err) {
-      console.error('Error fetching notifications:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch notifications');
     } finally {
       setLoading(false);
@@ -179,7 +174,6 @@ export const useNotificationsDB = (userId: string) => {
       await api.put(`/api/notifications/${notificationId}/read/${userId}`);
       await fetchNotifications(); // Refresh data
     } catch (err) {
-      console.error('Error marking notification as read:', err);
       throw err;
     }
   };
@@ -189,7 +183,6 @@ export const useNotificationsDB = (userId: string) => {
       await api.put(`/api/notifications/read-all/${userId}`);
       await fetchNotifications(); // Refresh data
     } catch (err) {
-      console.error('Error marking all notifications as read:', err);
       throw err;
     }
   };
@@ -199,7 +192,6 @@ export const useNotificationsDB = (userId: string) => {
       await api.delete(`/api/notifications/${notificationId}/${userId}`);
       await fetchNotifications(); // Refresh data
     } catch (err) {
-      console.error('Error deleting notification:', err);
       throw err;
     }
   };
@@ -210,7 +202,6 @@ export const useNotificationsDB = (userId: string) => {
       await fetchNotifications(); // Refresh data
       return newNotification;
     } catch (err) {
-      console.error('Error creating notification:', err);
       throw err;
     }
   };
@@ -258,7 +249,6 @@ export const useLeaderboardDB = () => {
       setLeaderboard(leaderboardData);
       setError(null);
     } catch (err) {
-      console.error('Error fetching leaderboard:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch leaderboard');
     } finally {
       setLoading(false);
@@ -295,7 +285,6 @@ export const useEventsDB = () => {
       setUpcomingEvents(upcoming);
       setError(null);
     } catch (err) {
-      console.error('Error fetching events:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch events');
     } finally {
       setLoading(false);
@@ -327,7 +316,6 @@ export const useInitializeSampleData = () => {
       setError(null);
       return true;
     } catch (err) {
-      console.error('Error initializing sample data:', err);
       setError(err instanceof Error ? err.message : 'Failed to initialize sample data');
       return false;
     } finally {

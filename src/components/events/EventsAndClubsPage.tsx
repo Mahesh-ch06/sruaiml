@@ -75,7 +75,6 @@ export const EventsAndClubsPage = ({ userRole, userEmail, onNavigateToAdmin }: E
       const allEvents = await EventApiService.getEvents(50);
       setEvents(allEvents);
     } catch (error) {
-      console.error('Error fetching events:', error);
       toast.error('Failed to load events');
     } finally {
       setLoading(false);
@@ -125,7 +124,6 @@ export const EventsAndClubsPage = ({ userRole, userEmail, onNavigateToAdmin }: E
         registeredParticipants: []
       };
 
-      console.log('Creating event with data:', eventData);
       
       const result = await EventApiService.createEvent(eventData);
       
@@ -150,7 +148,6 @@ export const EventsAndClubsPage = ({ userRole, userEmail, onNavigateToAdmin }: E
       await fetchEvents();
       
     } catch (error) {
-      console.error('Error creating event:', error);
       toast.error(`Failed to create event: ${error.message}`);
     } finally {
       setIsCreatingEvent(false);
@@ -205,7 +202,6 @@ export const EventsAndClubsPage = ({ userRole, userEmail, onNavigateToAdmin }: E
             toast.success('Registration tracked! You will be redirected to the registration form.');
           }
         } catch (error) {
-          console.error('Error tracking registration:', error);
           // Don't show error to user since the main action (opening link) still worked
         }
       } else {
@@ -228,7 +224,6 @@ export const EventsAndClubsPage = ({ userRole, userEmail, onNavigateToAdmin }: E
         }
       }
     } catch (error) {
-      console.error('Registration error:', error);
       if (error.message.includes('full capacity')) {
         toast.error('Sorry, this event is at full capacity!');
       } else {

@@ -1,6 +1,37 @@
-# Vercel-Only Deployment Guide
+# Vercel Deployment Guide - Updated Security
 
-This guide will help you deploy your Campus Connect application entirely on Vercel using serverless functions.
+## 🚨 CRITICAL SECURITY UPDATE
+
+**Your credentials were exposed in vercel.json!** This has been fixed.
+
+## 🔧 Proper Environment Variables Setup
+
+### Step 1: Configure Vercel Environment Variables
+
+In your Vercel dashboard, go to **Settings > Environment Variables** and add:
+
+```bash
+# Database
+MONGODB_URI=your_mongodb_atlas_connection_string
+
+# JWT
+JWT_SECRET=your_secure_jwt_secret
+
+# Firebase (for client-side)
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
+VITE_FIREBASE_PROJECT_ID=your_firebase_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_firebase_messaging_sender_id
+VITE_FIREBASE_APP_ID=your_firebase_app_id
+
+# Environment
+VITE_NODE_ENV=production
+```
+
+### Step 2: Don't Set VITE_API_URL
+
+❌ **Don't set** `VITE_API_URL` in Vercel - let it default to `/api` to use Vercel functions.
 
 ## Prerequisites
 

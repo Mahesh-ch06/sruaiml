@@ -64,9 +64,7 @@ class MongoDBService {
 
       await mongoose.connect(mongoUri);
       this.isConnected = true;
-      console.log('Connected to MongoDB');
     } catch (error) {
-      console.error('MongoDB connection error:', error);
       throw error;
     }
   }
@@ -77,9 +75,7 @@ class MongoDBService {
     try {
       await mongoose.disconnect();
       this.isConnected = false;
-      console.log('Disconnected from MongoDB');
     } catch (error) {
-      console.error('MongoDB disconnection error:', error);
       throw error;
     }
   }

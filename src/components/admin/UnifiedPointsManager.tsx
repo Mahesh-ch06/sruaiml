@@ -67,7 +67,6 @@ export const UnifiedPointsManager = ({
       onPointsUpdated();
       onClose();
     } catch (error) {
-      console.error('Error updating points:', error);
       toast.error(`Failed to ${action} points. Please try again.`);
     } finally {
       setIsProcessing(false);

@@ -67,7 +67,6 @@ export const ProfileCompletionDialog = ({
     try {
       await onComplete(formData);
     } catch (error) {
-      console.error("Error completing profile:", error);
       toast.error("Failed to complete profile");
     } finally {
       setLoading(false);

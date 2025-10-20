@@ -26,7 +26,6 @@ const MongoDBTestPage = () => {
         setErrorMessage(result.message);
       }
     } catch (error: any) {
-      console.error('API connection failed:', error);
       setErrorMessage(error.message || 'Connection failed');
       setConnectionStatus('error');
     }
@@ -41,7 +40,6 @@ const MongoDBTestPage = () => {
       setMigrationMessage(result.message);
       setMigrationStatus(result.success ? 'success' : 'error');
     } catch (error: any) {
-      console.error('Migration failed:', error);
       setMigrationMessage(error.message || 'Migration failed');
       setMigrationStatus('error');
     }

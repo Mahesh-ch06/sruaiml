@@ -20,7 +20,6 @@ if (!cached) {
 
 async function connectDB(): Promise<typeof mongoose> {
   if (cached.conn) {
-    console.log('🟢 Using existing MongoDB connection');
     return cached.conn;
   }
 
@@ -33,9 +32,7 @@ async function connectDB(): Promise<typeof mongoose> {
       family: 4, // Use IPv4, skip trying IPv6
     };
 
-    console.log('🟡 Creating new MongoDB connection...');
     cached.promise = mongoose.connect(MONGODB_URI!, opts).then((mongoose) => {
-      console.log('🟢 MongoDB connected successfully');
       return mongoose;
     });
   }
@@ -44,7 +41,6 @@ async function connectDB(): Promise<typeof mongoose> {
     cached.conn = await cached.promise;
   } catch (e) {
     cached.promise = null;
-    console.error('🔴 MongoDB connection error:', e);
     throw e;
   }
 

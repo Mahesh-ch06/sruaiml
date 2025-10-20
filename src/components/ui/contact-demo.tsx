@@ -11,13 +11,11 @@ const DemoContactSection: React.FC = () => {
 
   const handleFormSubmit = (data: any) => {
     alert("Demo: Support request submitted! Check console for data.");
-    console.log("Demo support request data:", data);
     // In a real application, you'd send this data to your support system
   };
 
   const handleNavigation = (view: string) => {
     setCurrentView(view);
-    console.log(`Navigation: Switched to ${view}`);
   };
 
   if (currentView !== 'contact') {

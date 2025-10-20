@@ -40,7 +40,7 @@ export const useEnhancedUserProfile = () => {
               additionalData = JSON.parse(pendingData);
               localStorage.removeItem('pending_signup_data'); // Clean up
             } catch (error) {
-              console.error('Error parsing pending signup data:', error);
+              // Handle parsing error silently
             }
           }
           
@@ -90,7 +90,6 @@ export const useEnhancedUserProfile = () => {
         setActivityHistory(history);
 
       } catch (error) {
-        console.error('Error loading profile:', error);
         toast.error('Failed to load profile');
       } finally {
         setLoading(false);
@@ -130,7 +129,6 @@ export const useEnhancedUserProfile = () => {
       
       return updatedProfile;
     } catch (error: any) {
-      console.error('Error completing profile:', error);
       if (error.message?.includes('Hall ticket')) {
         toast.error(error.message);
       } else {
@@ -157,7 +155,6 @@ export const useEnhancedUserProfile = () => {
       toast.success('Profile updated successfully!');
       return updatedProfile;
     } catch (error: any) {
-      console.error('Error updating profile:', error);
       if (error.message?.includes('Hall ticket')) {
         toast.error(error.message);
       } else {
@@ -169,12 +166,10 @@ export const useEnhancedUserProfile = () => {
 
   const addActivityPoints = async (points: number, reason: string, type: 'earned' | 'bonus' = 'earned', claimType?: 'checkIn' | 'profileView' | 'activity' | 'event') => {
     if (!currentUser || !profile) {
-      console.error('Missing currentUser or profile');
       return false;
     }
 
     try {
-      console.log(`🎯 Attempting to claim: ${claimType || type} - ${reason} - ${points} points`);
 
       // FIRST: Always fetch fresh profile data to check current status
       const freshProfile = await MongoProfileService.getProfile(currentUser.uid);
@@ -186,11 +181,9 @@ export const useEnhancedUserProfile = () => {
       // SECOND: Check daily claims with fresh data
       if (claimType) {
         const canClaimDaily = MongoProfileService.canClaimDaily(freshProfile, claimType);
-        console.log(`Can claim ${claimType}:`, canClaimDaily, 'Fresh profile dailyClaims:', freshProfile.dailyClaims);
         
         if (!canClaimDaily) {
           toast.error('You have already claimed this reward today! Come back tomorrow. 🌅');
-          console.log(`❌ Daily claim blocked for ${claimType}`);
           return false;
         }
       }
@@ -199,7 +192,6 @@ export const useEnhancedUserProfile = () => {
       if (type === 'bonus' && reason.includes('One time reward')) {
         const freshHistory = await MongoProfileService.getUserActivityHistory(currentUser.uid);
         const alreadyClaimed = freshHistory.some(activity => activity.reason === reason);
-        console.log(`One-time reward check for "${reason}":`, alreadyClaimed ? 'ALREADY CLAIMED' : 'AVAILABLE');
         
         if (alreadyClaimed) {
           toast.error('You have already claimed this one-time reward! 🏆');
@@ -217,11 +209,9 @@ export const useEnhancedUserProfile = () => {
       
       if (recentClaim) {
         toast.error('Please wait a moment before claiming again.');
-        console.log('❌ Blocked duplicate rapid claim');
         return false;
       }
 
-      console.log(`✅ All validations passed, proceeding with claim`);
 
       // FIFTH: Make the actual API call with server-side validation
       await MongoProfileService.addActivityPoint({
@@ -236,23 +226,19 @@ export const useEnhancedUserProfile = () => {
       // SIXTH: Record the daily claim if applicable (server will also validate)
       if (claimType) {
         await MongoProfileService.recordDailyClaim(currentUser.uid, claimType);
-        console.log(`✅ Recorded daily claim for ${claimType}`);
       }
 
       // SEVENTH: Reload profile and history with fresh data
       const updatedProfile = await MongoProfileService.getProfile(currentUser.uid);
       if (updatedProfile) {
         setProfile(updatedProfile);
-        console.log(`✅ Profile updated, new points: ${updatedProfile.activityPoints}`);
       }
 
       const updatedHistory = await MongoProfileService.getUserActivityHistory(currentUser.uid);
       setActivityHistory(updatedHistory);
 
-      console.log(`🎉 Successfully claimed: ${points} points for ${reason}`);
       return true;
     } catch (error: any) {
-      console.error('❌ Error adding activity points:', error);
       
       // Handle specific server errors with better messages
       if (error.message?.includes('Already claimed today')) {
@@ -275,26 +261,21 @@ export const useEnhancedUserProfile = () => {
   const getDailyClaimStatus = () => {
     if (!profile) return { checkIn: false, profileView: false, activity: false, event: false };
     const status = MongoProfileService.getDailyClaimStatus(profile);
-    console.log('Daily claim status:', status, 'Profile dailyClaims:', profile.dailyClaims);
     return status;
   };
 
   const refreshProfile = async () => {
     if (!currentUser) return;
     
-    console.log('🔄 Refreshing profile data...');
     try {
       const freshProfile = await MongoProfileService.getProfile(currentUser.uid);
       if (freshProfile) {
         setProfile(freshProfile);
-        console.log('✅ Profile refreshed');
       }
       
       const freshHistory = await MongoProfileService.getUserActivityHistory(currentUser.uid);
       setActivityHistory(freshHistory);
-      console.log('✅ Activity history refreshed');
     } catch (error) {
-      console.error('❌ Error refreshing profile:', error);
     }
   };
 

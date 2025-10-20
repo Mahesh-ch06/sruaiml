@@ -193,7 +193,6 @@ const PointsHistorySection = ({ ProfileService, users }: { ProfileService: any; 
           const history = await ProfileService.getUserActivityHistory(user.uid);
           return { userId: user.uid, history: history || [] };
         } catch (error) {
-          console.error(`Failed to load history for user ${user.uid}:`, error);
           return { userId: user.uid, history: [] };
         }
       });
@@ -208,7 +207,6 @@ const PointsHistorySection = ({ ProfileService, users }: { ProfileService: any; 
       setAllActivityHistory(historyData);
       toast.success(`Loaded activity history for ${users.length} users`);
     } catch (error) {
-      console.error('Error loading activity history:', error);
       toast.error('Failed to load activity history');
     } finally {
       setLoading(false);
@@ -841,7 +839,6 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
       await loadUsers();
       toast.success(`User status updated to ${newStatus}`);
     } catch (error) {
-      console.error("Error updating user status:", error);
       toast.error("Failed to update user status");
     }
   }, [ProfileService, loadUsers]);
@@ -867,7 +864,6 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
       setSelectedUser(null);
       toast.success(`Added ${points} points successfully`);
     } catch (error) {
-      console.error("Error adding points:", error);
       toast.error("Failed to add points");
     } finally {
       setIsLoading(false);
@@ -900,7 +896,6 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
       setSelectedUser(null);
       toast.success(`Removed ${points} points successfully`);
     } catch (error) {
-      console.error("Error removing points:", error);
       toast.error("Failed to remove points");
     } finally {
       setIsLoading(false);
@@ -937,7 +932,6 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
       setSelectedUser(null);
       toast.success(`User ${selectedUser.email} has been deleted successfully`);
     } catch (error) {
-      console.error("Error deleting user:", error);
       toast.error("Failed to delete user");
     } finally {
       setIsLoading(false);
@@ -999,7 +993,6 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
       const action = bulkAction === "add" ? "added" : "removed";
       toast.success(`Successfully ${action} ${points} points ${bulkAction === "add" ? "to" : "from"} ${selectedUsers.length} users`);
     } catch (error) {
-      console.error("Error with bulk points operation:", error);
       toast.error("Failed to update points for some users");
     } finally {
       setIsLoading(false);
@@ -2035,7 +2028,6 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
       const allEvents = await EventApiService.getEvents(20);
       setEvents(allEvents);
     } catch (error) {
-      console.error('Error fetching events:', error);
       // Don't show error toast for rate limits to avoid spam
       if (!error.message?.includes('429')) {
         toast.error('Failed to load events');
@@ -2107,7 +2099,6 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
         onEventCreated();
       }
     } catch (error) {
-      console.error('Error creating event:', error);
       toast.error('Failed to create event');
     }
   };
@@ -2192,7 +2183,6 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
       // Refresh the events list
       fetchEvents();
     } catch (error) {
-      console.error('Error updating event:', error);
       toast.error('Failed to update event');
     }
   };
@@ -2222,7 +2212,6 @@ const EventsManagement = ({ onEventCreated }: { onEventCreated?: () => void }) =
       // Refresh the events list
       fetchEvents();
     } catch (error) {
-      console.error('Error deleting event:', error);
       toast.error('Failed to delete event');
     }
   };

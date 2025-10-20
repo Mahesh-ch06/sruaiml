@@ -88,7 +88,6 @@ const Signup = () => {
       };
       
       // You can make an API call here to save additional profile data
-      console.log("Additional profile data to save:", profileData);
       
       toast.success("Account created successfully!");
       navigate("/dashboard");

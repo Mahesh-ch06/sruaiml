@@ -32,12 +32,8 @@ export const useLeaderboard = () => {
         setLoading(true);
         setError(null);
         
-        console.log('Loading leaderboard data...');
-        
         // Get all profiles from MongoProfileService
         const allProfiles = await MongoProfileService.getAllProfiles();
-        
-        console.log('All profiles loaded:', allProfiles.length, 'profiles');
         
         // Sort by activity points and assign ranks
         const sortedProfiles = allProfiles
@@ -57,9 +53,7 @@ export const useLeaderboard = () => {
 
         // Find current user's rank and data
         if (currentUser) {
-          console.log('Looking for current user:', currentUser.uid);
           const currentUserProfile = sortedProfiles.find(profile => profile.uid === currentUser.uid);
-          console.log('Current user profile found:', currentUserProfile);
           
           if (currentUserProfile) {
             setCurrentUserRank(currentUserProfile.rank);
@@ -67,15 +61,12 @@ export const useLeaderboard = () => {
               activity_points: currentUserProfile.activityPoints,
               rank: currentUserProfile.rank
             });
-            console.log('Set current user rank:', currentUserProfile.rank);
           } else {
-            console.log('Current user not found in leaderboard');
             setCurrentUserRank(null);
             setCurrentUserData(null);
           }
         }
       } catch (error) {
-        console.error('Failed to load leaderboard:', error);
         setError('Failed to load leaderboard data');
       } finally {
         setLoading(false);

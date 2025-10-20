@@ -120,7 +120,6 @@ export const UserAnalytics: React.FC<UserAnalyticsProps> = ({ ProfileService, us
   const fetchAnalytics = async () => {
     setLoading(true);
     try {
-      console.log('📊 Fetching enhanced user analytics...');
       
       // Calculate analytics from users data
       const totalUsers = users.length;
@@ -325,9 +324,7 @@ export const UserAnalytics: React.FC<UserAnalyticsProps> = ({ ProfileService, us
       };
 
       setAnalytics(analyticsData);
-      console.log('✅ Enhanced analytics loaded:', analyticsData);
     } catch (error) {
-      console.error('❌ Error fetching analytics:', error);
     } finally {
       setLoading(false);
     }

@@ -29,7 +29,6 @@ export const TransactionDataViewer = () => {
   const loadTransactionData = async () => {
     setLoading(true);
     try {
-      console.log("📊 Loading all transaction data...");
       const [transactionData, statsData] = await Promise.all([
         TransactionDataService.getAllTransactionData(),
         TransactionDataService.getTransactionStats()
@@ -37,10 +36,8 @@ export const TransactionDataViewer = () => {
       
       setTransactions(transactionData);
       setStats(statsData);
-      console.log(`✅ Loaded ${transactionData.length} transactions`);
       toast.success(`Loaded ${transactionData.length} transactions successfully`);
     } catch (error) {
-      console.error("❌ Error loading transaction data:", error);
       toast.error("Failed to load transaction data");
     } finally {
       setLoading(false);
@@ -69,7 +66,6 @@ export const TransactionDataViewer = () => {
       await TransactionDataService.downloadTransactionData();
       toast.success("Transaction data exported successfully!");
     } catch (error) {
-      console.error("Error exporting data:", error);
       toast.error("Failed to export transaction data");
     } finally {
       setIsExporting(false);

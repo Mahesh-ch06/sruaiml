@@ -72,7 +72,6 @@ export class MongoProfileService {
       const data = await response.json();
       return data;
     } catch (error) {
-      console.error(`API call failed for ${endpoint}:`, error);
       throw error;
     }
   }

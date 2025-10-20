@@ -233,7 +233,6 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
           return;
         }
       } catch (apiError) {
-        console.warn('Failed to load users from API:', apiError);
       }
       
       // Fallback to enhanced mock data if API fails
@@ -249,7 +248,6 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
       ];
       setUsers(mockUsers);
     } catch (error) {
-      console.error("Error loading users:", error);
       toast.error("Failed to load users");
     } finally {
       setIsLoading(false);
@@ -285,7 +283,6 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
       ];
       setNotificationHistory(mockHistory);
     } catch (error) {
-      console.error("Error loading notification history:", error);
     }
   };
 
@@ -376,7 +373,6 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
       setActiveTab("history");
       
     } catch (error) {
-      console.error("Error sending notification:", error);
       toast.error("Failed to send notification");
     } finally {
       setIsLoading(false);

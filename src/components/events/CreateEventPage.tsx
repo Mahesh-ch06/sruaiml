@@ -133,10 +133,8 @@ export const CreateEventPage = ({ onBack, userEmail, onEventCreated }: CreateEve
         registeredParticipants: []
       };
 
-      console.log('Creating event with data:', eventData);
       
       const result = await EventApiService.createEvent(eventData);
-      console.log('Event created successfully:', result);
       
       setEventCreated(true);
       toast.success("🎉 Event created successfully!");
@@ -147,7 +145,6 @@ export const CreateEventPage = ({ onBack, userEmail, onEventCreated }: CreateEve
       }
       
     } catch (error) {
-      console.error('Error creating event:', error);
       toast.error(`Failed to create event: ${error.message || 'Unknown error'}`);
     } finally {
       setIsLoading(false);
