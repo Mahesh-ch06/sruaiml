@@ -13,7 +13,8 @@ import {
   Users, UserCheck, UserX, Shield, Plus, Minus, Edit, Search, Filter,
   Activity, TrendingUp, AlertTriangle, CheckCircle, XCircle, Clock,
   Award, Gift, DollarSign, Loader2, Trash2, Bell, Calendar, MapPin, 
-  RotateCcw, ExternalLink, Settings, CheckSquare, Square, Package
+  RotateCcw, ExternalLink, Settings, CheckSquare, Square, Package,
+  BarChart3, PieChart, TrendingDown, Eye, Star, Zap, RefreshCw, LayoutDashboard
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserProfile, ActivityPoint } from "@/hooks/useEnhancedUserProfile";
@@ -797,6 +798,23 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
   // Debounce search term for better performance
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
 
+  // Mobile navigation scroll handler
+  const handleMobileNavClick = useCallback((sectionId: string) => {
+    setActiveSection(sectionId);
+    
+    // Scroll active item into view on mobile
+    setTimeout(() => {
+      const activeButton = document.querySelector(`[data-section="${sectionId}"]`);
+      if (activeButton) {
+        activeButton.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'center',
+          block: 'nearest'
+        });
+      }
+    }, 100);
+  }, []);
+
   useEffect(() => {
     loadUsers();
   }, []);
@@ -1062,68 +1080,205 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
   }
 
   return (
-    <div className="space-y-6">
-      {/* Navigation */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            variant={activeSection === "dashboard" ? "default" : "outline"}
-            onClick={() => setActiveSection("dashboard")}
-            className="flex items-center gap-2"
-          >
-            <Shield className="h-4 w-4" />
-            Dashboard
-          </Button>
-          <Button
-            variant={activeSection === "events" ? "default" : "outline"}
-            onClick={() => setActiveSection("events")}
-            className="flex items-center gap-2"
-          >
-            <Calendar className="h-4 w-4" />
-            Events
-          </Button>
-          <Button
-            variant={activeSection === "management" ? "default" : "outline"}
-            onClick={() => setActiveSection("management")}
-            className="flex items-center gap-2"
-          >
-            <Settings className="h-4 w-4" />
-            Management
-          </Button>
-          <Button
-            variant={activeSection === "notifications" ? "default" : "outline"}
-            onClick={() => setActiveSection("notifications")}
-            className="flex items-center gap-2"
-          >
-            <Bell className="h-4 w-4" />
-            Notifications
-          </Button>
-          <Button
-            variant={activeSection === "redemptions" ? "default" : "outline"}
-            onClick={() => setActiveSection("redemptions")}
-            className="flex items-center gap-2"
-          >
-            <Package className="h-4 w-4" />
-            Redemptions
-          </Button>
-          <Button
-            variant={activeSection === "points-history" ? "default" : "outline"}
-            onClick={() => setActiveSection("points-history")}
-            className="flex items-center gap-2"
-          >
-            <Activity className="h-4 w-4" />
-            Points History
-          </Button>
-          <Button
-            variant={activeSection === "analytics" ? "default" : "outline"}
-            onClick={() => setActiveSection("analytics")}
-            className="flex items-center gap-2"
-          >
-            <TrendingUp className="h-4 w-4" />
-            User Analytics
-          </Button>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-gray-900 dark:via-slate-900 dark:to-indigo-950">
+      {/* Compact Header Section - Blue & Black with Curved Edges */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-blue-700 via-blue-800 to-black dark:from-blue-900 dark:via-slate-900 dark:to-black rounded-3xl mx-4 mt-4 mb-6">
+        <div className="absolute inset-0 bg-black/20" />
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZGVmcz48cGF0dGVybiBpZD0iZ3JpZCIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNIDQwIDAgTCAwIDAgMCA0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDIpIiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')] opacity-10" />
+        
+        <div className="relative container mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            {/* Left Section - Compact Title */}
+            <div className="flex-1">
+              <div className="flex items-center space-x-2 sm:space-x-3">
+                <div className="p-1.5 sm:p-2 bg-blue-500/20 backdrop-blur-sm rounded-2xl shadow-md border border-blue-300/20">
+                  <Shield className="h-5 w-5 sm:h-6 sm:w-6 text-blue-100 drop-shadow-md" />
+                </div>
+                <div className="space-y-0">
+                  <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-white drop-shadow-md">
+                    Admin Dashboard
+                  </h1>
+                  <p className="text-blue-200 text-xs sm:text-sm font-medium">
+                    System Management & Analytics
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Section - Compact Stats */}
+            <div className="flex items-center justify-center sm:justify-end">
+              <div className="bg-black/30 backdrop-blur-md rounded-2xl p-2.5 sm:p-3 border border-blue-400/20 shadow-lg">
+                <div className="flex items-center gap-4 sm:gap-6">
+                  <div className="text-center">
+                    <div className="flex flex-col items-center space-y-0.5">
+                      <div className="p-1 bg-blue-500/25 rounded-xl">
+                        <Users className="h-3 w-3 sm:h-4 sm:w-4 text-blue-100" />
+                      </div>
+                      <div>
+                        <div className="text-sm sm:text-base lg:text-lg font-bold text-white">{users.length}</div>
+                        <p className="text-blue-200 text-[9px] sm:text-[10px] font-medium">Total Users</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="w-px bg-blue-400/30 h-6 sm:h-8 rounded-full" />
+                  
+                  <div className="text-center">
+                    <div className="flex flex-col items-center space-y-0.5">
+                      <div className="p-1 bg-blue-500/25 rounded-xl">
+                        <UserCheck className="h-3 w-3 sm:h-4 sm:w-4 text-blue-100" />
+                      </div>
+                      <div>
+                        <div className="text-sm sm:text-base lg:text-lg font-bold text-white">{users.filter(u => u.status === 'active').length}</div>
+                        <p className="text-blue-200 text-[9px] sm:text-[10px] font-medium">Active Users</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="w-px bg-blue-400/30 h-6 sm:h-8 rounded-full" />
+                  
+                  <div className="text-center">
+                    <div className="flex flex-col items-center space-y-0.5">
+                      <div className="p-1 bg-blue-500/25 rounded-xl">
+                        <TrendingUp className="h-3 w-3 sm:h-4 sm:w-4 text-blue-100" />
+                      </div>
+                      <div>
+                        <div className="text-sm sm:text-base lg:text-lg font-bold text-white">
+                          {Math.round((users.filter(u => u.status === 'active').length / users.length) * 100) || 0}%
+                        </div>
+                        <p className="text-blue-200 text-[9px] sm:text-[10px] font-medium">Active Rate</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-4 relative z-10">
+        {/* Compact Navigation Menu */}
+        <div className="bg-white/90 dark:bg-gray-900/90 backdrop-blur-md rounded-2xl shadow-lg border border-blue-200/30 dark:border-blue-800/30 p-2 mb-6 mx-4">
+          {/* Compact Mobile Navigation */}
+          <div className="block md:hidden">
+            <div className="relative">
+              {/* Scroll gradient indicators */}
+              <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-white dark:from-gray-900 to-transparent z-10 pointer-events-none rounded-l-2xl" />
+              <div className="absolute right-0 top-0 bottom-0 w-4 bg-gradient-to-l from-white dark:from-gray-900 to-transparent z-10 pointer-events-none rounded-r-2xl" />
+              
+              <div className="overflow-x-auto scrollbar-hide scroll-smooth" style={{
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+                WebkitOverflowScrolling: 'touch'
+              }}>
+                <nav className="flex gap-1.5 pb-1 px-1 justify-start" style={{ minWidth: 'max-content' }}>
+                  {[
+                    { id: "dashboard", label: "Dashboard", icon: Shield, color: "from-blue-500 to-blue-700", shadowColor: "blue" },
+                    { id: "events", label: "Events", icon: Calendar, color: "from-blue-600 to-blue-800", shadowColor: "blue" },
+                    { id: "management", label: "Management", icon: Settings, color: "from-slate-600 to-slate-800", shadowColor: "slate" },
+                    { id: "notifications", label: "Notifications", icon: Bell, color: "from-blue-500 to-slate-700", shadowColor: "blue" },
+                    { id: "redemptions", label: "Redemptions", icon: Package, color: "from-slate-600 to-blue-800", shadowColor: "slate" },
+                    { id: "points-history", label: "Points History", icon: Activity, color: "from-blue-600 to-slate-700", shadowColor: "blue" },
+                    { id: "analytics", label: "User Analytics", icon: TrendingUp, color: "from-slate-700 to-blue-800", shadowColor: "slate" }
+                  ].map(({ id, label, icon: Icon, color, shadowColor }) => (
+                    <button
+                      key={id}
+                      data-section={id}
+                      onClick={() => handleMobileNavClick(id)}
+                      className={`group relative flex flex-col items-center justify-center space-y-0.5 px-2 py-1.5 rounded-xl transition-all duration-300 transform active:scale-95 whitespace-nowrap flex-shrink-0 mobile-nav-item touch-manipulation select-none ${
+                        activeSection === id
+                          ? `bg-gradient-to-r ${color} text-white shadow-md shadow-${shadowColor}-500/25 border border-white/20 scale-105`
+                          : "text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 border border-transparent hover:scale-102"
+                      }`}
+                      style={{
+                        WebkitTapHighlightColor: 'transparent',
+                        minWidth: '60px'
+                      }}
+                    >
+                      <Icon className={`h-3 w-3 transition-transform duration-300 ${activeSection === id ? 'rotate-6 scale-110' : 'group-hover:scale-110'}`} />
+                      <span className={`font-medium text-center text-[8px] leading-tight ${activeSection === id ? 'text-white' : ''}`}>
+                        {label.includes(' ') ? label.split(' ').map((word, i) => (
+                          <div key={i}>{word}</div>
+                        )) : label}
+                      </span>
+                      {activeSection === id && (
+                        <>
+                          <div className="absolute inset-0 bg-white/10 rounded-xl animate-pulse" />
+                          <div className="absolute -bottom-0.5 left-1/2 transform -translate-x-1/2 w-1.5 h-1.5 rotate-45 bg-gradient-to-r from-white/20 to-white/10" />
+                        </>
+                      )}
+                    </button>
+                  ))}
+                  {/* Padding for scroll end */}
+                  <div className="w-2 flex-shrink-0" />
+                </nav>
+              </div>
+            </div>
+            
+            {/* Compact Scroll Indicator */}
+            <div className="flex justify-center mt-1">
+              <div className="flex space-x-1 bg-blue-50 dark:bg-blue-900/30 rounded-full px-2 py-0.5 backdrop-blur-sm">
+                {[
+                  { id: "dashboard", index: 0 },
+                  { id: "events", index: 1 },
+                  { id: "management", index: 2 },
+                  { id: "notifications", index: 3 },
+                  { id: "redemptions", index: 4 },
+                  { id: "points-history", index: 5 },
+                  { id: "analytics", index: 6 }
+                ].map(({ id, index }) => (
+                  <button
+                    key={id}
+                    onClick={() => handleMobileNavClick(id)}
+                    className={`h-1 w-3 rounded-full transition-all duration-300 touch-manipulation ${
+                      activeSection === id
+                        ? 'bg-blue-600 scale-125 shadow-sm shadow-blue-600/30'
+                        : 'bg-gray-300 dark:bg-gray-600 hover:bg-blue-400 dark:hover:bg-blue-500 active:scale-110'
+                    }`}
+                    aria-label={`Go to ${id} section`}
+                    style={{
+                      WebkitTapHighlightColor: 'transparent'
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Compact Desktop Navigation */}
+          <div className="hidden md:block">
+            <nav className="grid grid-cols-4 lg:grid-cols-7 gap-1.5 lg:gap-2">
+              {[
+                { id: "dashboard", label: "Dashboard", icon: Shield, color: "from-blue-500 to-blue-700", shadowColor: "blue" },
+                { id: "events", label: "Events", icon: Calendar, color: "from-blue-600 to-blue-800", shadowColor: "blue" },
+                { id: "management", label: "Management", icon: Settings, color: "from-slate-600 to-slate-800", shadowColor: "slate" },
+                { id: "notifications", label: "Notifications", icon: Bell, color: "from-blue-500 to-slate-700", shadowColor: "blue" },
+                { id: "redemptions", label: "Redemptions", icon: Package, color: "from-slate-600 to-blue-800", shadowColor: "slate" },
+                { id: "points-history", label: "Points History", icon: Activity, color: "from-blue-600 to-slate-700", shadowColor: "blue" },
+                { id: "analytics", label: "User Analytics", icon: TrendingUp, color: "from-slate-700 to-blue-800", shadowColor: "slate" }
+              ].map(({ id, label, icon: Icon, color, shadowColor }) => (
+                <button
+                  key={id}
+                  onClick={() => setActiveSection(id)}
+                  className={`group relative flex flex-col sm:flex-row items-center justify-center sm:justify-start space-y-1 sm:space-y-0 sm:space-x-2 px-2 py-2.5 rounded-xl transition-all duration-300 transform hover:scale-105 ${
+                    activeSection === id
+                      ? `bg-gradient-to-r ${color} text-white shadow-md shadow-${shadowColor}-500/25 border border-white/20`
+                      : "text-gray-600 dark:text-gray-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 border border-transparent"
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 transition-transform duration-300 ${activeSection === id ? 'rotate-6 scale-110' : 'group-hover:scale-110'}`} />
+                  <span className={`font-medium text-center sm:text-left text-xs ${activeSection === id ? 'text-white' : ''}`}>
+                    {label}
+                  </span>
+                  {activeSection === id && (
+                    <div className="absolute inset-0 bg-white/10 rounded-xl animate-pulse" />
+                  )}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </div>
 
       {/* Conditional Content */}
       {activeSection === "notifications" ? (
@@ -1140,116 +1295,343 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
         <UserAnalytics ProfileService={ProfileService} users={users} />
       ) : (
         <>
-          {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Users</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-            <UserCheck className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.active}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Inactive Users</CardTitle>
-            <Clock className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.inactive}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Banned Users</CardTitle>
-            <UserX className="h-4 w-4 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.banned}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Points</CardTitle>
-            <Award className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats.totalPoints.toLocaleString()}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Activity className="h-5 w-5" />
-            Quick Point Actions
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="border-green-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-                    <Gift className="h-5 w-5 text-green-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-green-900">Reward Excellence</h4>
-                    <p className="text-sm text-green-600">Quick +100 points</p>
-                  </div>
+          {/* Compact Stats Dashboard */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 lg:gap-3 mb-4">
+            {/* Total Users Card */}
+            <Card className="group bg-gradient-to-br from-blue-500 to-blue-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 p-3 relative z-10">
+                <CardTitle className="text-xs font-semibold text-blue-100 uppercase tracking-wide">Total Users</CardTitle>
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-lg shadow-md">
+                  <Users className="h-3 w-3 text-white drop-shadow-sm" />
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10 p-3 pt-0">
+                <div className="flex items-baseline space-x-1 mb-1">
+                  <div className="text-xl lg:text-2xl font-bold tracking-tight">{stats.total}</div>
+                  <div className="text-blue-200 text-xs">users</div>
+                </div>
+                <p className="text-blue-100 text-[10px] font-medium">System-wide users</p>
+                <div className="mt-1 w-full bg-white/20 rounded-full h-0.5">
+                  <div className="bg-white h-0.5 rounded-full" style={{ width: '100%' }} />
                 </div>
               </CardContent>
             </Card>
-            
-            <Card className="border-blue-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <Award className="h-5 w-5 text-blue-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-medium text-blue-900">Achievement Bonus</h4>
-                    <p className="text-sm text-blue-600">Quick +50 points</p>
-                  </div>
+
+            {/* Active Users Card */}
+            <Card className="group bg-gradient-to-br from-blue-600 to-slate-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 p-3 relative z-10">
+                <CardTitle className="text-xs font-semibold text-blue-100 uppercase tracking-wide">Active Users</CardTitle>
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-lg shadow-md">
+                  <UserCheck className="h-3 w-3 text-white drop-shadow-sm" />
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10 p-3 pt-0">
+                <div className="flex items-baseline space-x-1 mb-1">
+                  <div className="text-xl lg:text-2xl font-bold tracking-tight">{stats.active}</div>
+                  <div className="text-blue-200 text-xs">active</div>
+                </div>
+                <p className="text-blue-100 text-[10px] font-medium">Currently active</p>
+                <div className="mt-1 w-full bg-white/20 rounded-full h-0.5">
+                  <div className="bg-white h-0.5 rounded-full transition-all duration-500" style={{ width: `${(stats.active / stats.total) * 100}%` }} />
                 </div>
               </CardContent>
             </Card>
-            
-            <Card className="border-red-200">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
-                    <AlertTriangle className="h-5 w-5 text-red-600" />
+
+            {/* Inactive Users Card */}
+            <Card className="group bg-gradient-to-br from-slate-600 to-slate-800 text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 p-3 relative z-10">
+                <CardTitle className="text-xs font-semibold text-gray-100 uppercase tracking-wide">Inactive Users</CardTitle>
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-lg shadow-md">
+                  <Clock className="h-3 w-3 text-white drop-shadow-sm" />
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10 p-3 pt-0">
+                <div className="flex items-baseline space-x-1 mb-1">
+                  <div className="text-xl lg:text-2xl font-bold tracking-tight">{stats.inactive}</div>
+                  <div className="text-gray-200 text-xs">idle</div>
+                </div>
+                <p className="text-gray-100 text-[10px] font-medium">Temporarily inactive</p>
+                <div className="mt-1 w-full bg-white/20 rounded-full h-0.5">
+                  <div className="bg-white h-0.5 rounded-full transition-all duration-500" style={{ width: `${(stats.inactive / stats.total) * 100}%` }} />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Banned Users Card */}
+            <Card className="group bg-gradient-to-br from-slate-700 to-black text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 p-3 relative z-10">
+                <CardTitle className="text-xs font-semibold text-gray-100 uppercase tracking-wide">Banned Users</CardTitle>
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-lg shadow-md">
+                  <UserX className="h-3 w-3 text-white drop-shadow-sm" />
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10 p-3 pt-0">
+                <div className="flex items-baseline space-x-1 mb-1">
+                  <div className="text-xl lg:text-2xl font-bold tracking-tight">{stats.banned}</div>
+                  <div className="text-gray-200 text-xs">banned</div>
+                </div>
+                <p className="text-gray-100 text-[10px] font-medium">Restricted access</p>
+                <div className="mt-1 w-full bg-white/20 rounded-full h-0.5">
+                  <div className="bg-white h-0.5 rounded-full transition-all duration-500" style={{ width: `${stats.banned > 0 ? (stats.banned / stats.total) * 100 : 0}%` }} />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Total Points Card */}
+            <Card className="group bg-gradient-to-br from-blue-500 to-black text-white border-0 shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 overflow-hidden relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1 p-3 relative z-10">
+                <CardTitle className="text-xs font-semibold text-blue-100 uppercase tracking-wide">Total Points</CardTitle>
+                <div className="p-1.5 bg-white/20 backdrop-blur-sm rounded-lg shadow-md">
+                  <Award className="h-3 w-3 text-white drop-shadow-sm" />
+                </div>
+              </CardHeader>
+              <CardContent className="relative z-10 p-3 pt-0">
+                <div className="flex items-baseline space-x-1 mb-1">
+                  <div className="text-lg lg:text-xl font-bold tracking-tight">{stats.totalPoints.toLocaleString()}</div>
+                  <div className="text-blue-200 text-xs">pts</div>
+                </div>
+                <p className="text-blue-100 text-[10px] font-medium">System-wide points</p>
+                <div className="mt-1 w-full bg-white/20 rounded-full h-0.5">
+                  <div className="bg-gradient-to-r from-yellow-400 to-orange-400 h-0.5 rounded-full animate-pulse" style={{ width: '85%' }} />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Compact Quick Actions Grid */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 lg:gap-4 mb-4">
+            {/* Point Management Actions */}
+            <Card className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-lg border border-blue-200/30 dark:border-blue-800/30 shadow-lg rounded-2xl overflow-hidden">
+              <CardHeader className="pb-3 bg-gradient-to-r from-blue-50 to-slate-50 dark:from-blue-950 dark:to-slate-950 border-b border-blue-100 dark:border-blue-800 p-4">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <div className="p-2 bg-gradient-to-r from-blue-500 to-slate-600 rounded-lg shadow-md">
+                    <Activity className="h-4 w-4 text-white" />
                   </div>
                   <div>
-                    <h4 className="font-medium text-red-900">Minor Penalty</h4>
-                    <p className="text-sm text-red-600">Quick -25 points</p>
+                    <h3 className="font-bold text-gray-900 dark:text-white text-sm">Point Management</h3>
+                    <p className="text-xs text-gray-600 dark:text-gray-300 font-normal">Manage user points efficiently</p>
+                  </div>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <div className="grid grid-cols-1 gap-3">
+                  {/* Add Points Card */}
+                  <Card className="group border border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-slate-50 dark:from-blue-950/50 dark:to-slate-950/50 hover:shadow-md transition-all duration-300 transform hover:scale-[1.02] rounded-lg overflow-hidden">
+                    <CardContent className="p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-slate-600 rounded-lg flex items-center justify-center shadow-md">
+                            <Plus className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-blue-900 dark:text-blue-100 text-sm">Add Points</h4>
+                            <p className="text-blue-600 dark:text-blue-300 text-xs">Reward users for achievements</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-lg font-bold text-blue-600 dark:text-blue-400">{selectedUsers.length}</div>
+                          <div className="text-[10px] text-blue-500 dark:text-blue-400">selected</div>
+                        </div>
+                      </div>
+                      <Button 
+                        className="w-full bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white font-semibold py-3 rounded-lg shadow-md transition-all duration-300" 
+                        onClick={() => {
+                          setBulkAction("add");
+                          setIsBulkPointsOpen(true);
+                        }}
+                        disabled={selectedUsers.length === 0}
+                      >
+                        <Plus className="h-5 w-5 mr-2" />
+                        Add Points to {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''}
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Remove Points Card */}
+                  <Card className="group border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-50 to-black/5 dark:from-slate-950/50 dark:to-black/50 hover:shadow-md transition-all duration-300 transform hover:scale-[1.02] rounded-lg overflow-hidden">
+                    <CardContent className="p-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-gradient-to-br from-slate-600 to-black rounded-lg flex items-center justify-center shadow-md">
+                            <Minus className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">Remove Points</h4>
+                            <p className="text-slate-600 dark:text-slate-300 text-xs">Deduct points for violations</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-lg font-bold text-slate-600 dark:text-slate-400">{selectedUsers.length}</div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">selected</div>
+                        </div>
+                      </div>
+                      <Button 
+                        className="w-full bg-gradient-to-r from-slate-600 to-black hover:from-slate-700 hover:to-black text-white font-medium py-2 rounded-lg shadow-md transition-all duration-300 text-xs"
+                        onClick={() => {
+                          setBulkAction("remove");
+                          setIsBulkPointsOpen(true);
+                        }}
+                        disabled={selectedUsers.length === 0}
+                      >
+                        <Minus className="h-3 w-3 mr-1" />
+                        Remove Points from {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''}
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Clear Selection Card */}
+                  <Card className="group border border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-slate-50 dark:from-blue-950/50 dark:to-slate-950/50 hover:shadow-md transition-all duration-300 transform hover:scale-[1.02] rounded-lg overflow-hidden">
+                    <CardContent className="p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-slate-600 rounded-lg flex items-center justify-center shadow-md">
+                            <CheckCircle className="h-4 w-4 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-blue-900 dark:text-blue-100 text-sm">Clear Selection</h4>
+                            <p className="text-blue-600 dark:text-blue-300 text-xs">Reset current selection</p>
+                          </div>
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          className="border border-blue-300 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/50 font-medium px-3 py-1 rounded-lg transition-all duration-300 text-xs" 
+                          onClick={clearSelection}
+                          disabled={selectedUsers.length === 0}
+                        >
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          Clear ({selectedUsers.length})
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Compact System Overview */}
+            <Card className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-lg border border-blue-200/30 dark:border-blue-800/30 shadow-lg rounded-2xl overflow-hidden">
+              <CardHeader className="pb-3 bg-gradient-to-r from-slate-50 to-blue-50 dark:from-slate-950 dark:to-blue-950 border-b border-slate-100 dark:border-slate-800 p-4">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <div className="p-2 bg-gradient-to-r from-slate-600 to-blue-600 rounded-lg shadow-md">
+                    <BarChart3 className="h-4 w-4 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-gray-900 dark:text-white text-sm">System Overview</h3>
+                    <p className="text-xs text-gray-600 dark:text-gray-300 font-normal">Real-time system metrics & analytics</p>
+                  </div>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  {/* User Activity Rate */}
+                  <div className="group p-3 bg-gradient-to-r from-blue-50 to-slate-50 dark:from-blue-950/50 dark:to-slate-950/50 rounded-lg border border-blue-100 dark:border-blue-800 hover:shadow-md transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-slate-600 rounded-lg flex items-center justify-center shadow-md">
+                          <Eye className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-blue-900 dark:text-blue-100 text-sm">User Activity Rate</h4>
+                          <p className="text-blue-600 dark:text-blue-300 text-xs">Active vs Total Users</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-lg font-bold text-blue-600 dark:text-blue-400">{Math.round((stats.active / stats.total) * 100) || 0}%</div>
+                        <div className="text-[10px] text-blue-500 dark:text-blue-400 font-medium">Engagement</div>
+                      </div>
+                    </div>
+                    <div className="mt-2 w-full bg-blue-200 dark:bg-blue-800 rounded-full h-1">
+                      <div 
+                        className="bg-gradient-to-r from-blue-500 to-slate-600 h-1 rounded-full transition-all duration-1000 ease-out" 
+                        style={{ width: `${Math.round((stats.active / stats.total) * 100) || 0}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Average Points */}
+                  <div className="group p-3 bg-gradient-to-r from-blue-50 to-slate-50 dark:from-blue-950/50 dark:to-slate-950/50 rounded-lg border border-blue-100 dark:border-blue-800 hover:shadow-md transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-slate-600 rounded-lg flex items-center justify-center shadow-md">
+                          <Star className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-blue-900 dark:text-blue-100 text-sm">Average Points</h4>
+                          <p className="text-blue-600 dark:text-blue-300 text-xs">Per Active User</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-lg font-bold text-blue-600 dark:text-blue-400">{Math.round(stats.totalPoints / (stats.active || 1))}</div>
+                        <div className="text-[10px] text-blue-500 dark:text-blue-400 font-medium">Points/User</div>
+                      </div>
+                    </div>
+                    <div className="mt-2 w-full bg-blue-200 dark:bg-blue-800 rounded-full h-1">
+                      <div 
+                        className="bg-gradient-to-r from-blue-500 to-slate-600 h-1 rounded-full transition-all duration-1000 ease-out animate-pulse" 
+                        style={{ width: '75%' }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* System Health */}
+                  <div className="group p-3 bg-gradient-to-r from-slate-50 to-blue-50 dark:from-slate-950/50 dark:to-blue-950/50 rounded-lg border border-slate-100 dark:border-slate-800 hover:shadow-md transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-gradient-to-br from-slate-600 to-blue-600 rounded-lg flex items-center justify-center shadow-md">
+                          <Zap className="h-4 w-4 text-white" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">System Health</h4>
+                          <p className="text-slate-600 dark:text-slate-300 text-xs">Overall system status</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className={`text-lg font-bold ${
+                          (stats.active / stats.total) > 0.7 
+                            ? 'text-green-600 dark:text-green-400' 
+                            : (stats.active / stats.total) > 0.4 
+                              ? 'text-yellow-600 dark:text-yellow-400' 
+                              : 'text-red-600 dark:text-red-400'
+                        }`}>
+                          {(stats.active / stats.total) > 0.7 ? 'Excellent' : (stats.active / stats.total) > 0.4 ? 'Good' : 'Needs Attention'}
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Status</div>
+                      </div>
+                    </div>
+                    <div className="mt-4 w-full bg-purple-200 dark:bg-purple-800 rounded-full h-2">
+                      <div 
+                        className={`h-2 rounded-full transition-all duration-1000 ease-out ${
+                          (stats.active / stats.total) > 0.7 
+                            ? 'bg-gradient-to-r from-green-500 to-emerald-500' 
+                            : (stats.active / stats.total) > 0.4 
+                              ? 'bg-gradient-to-r from-yellow-500 to-orange-500' 
+                              : 'bg-gradient-to-r from-red-500 to-pink-500'
+                        }`}
+                        style={{ width: `${Math.min(Math.round((stats.active / stats.total) * 100) || 0, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Stats Summary */}
+                  <div className="grid grid-cols-2 gap-4 mt-6">
+                    <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                      <div className="text-2xl font-bold text-gray-900 dark:text-white">{users.length}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-300">Total Users</div>
+                    </div>
+                    <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                      <div className="text-2xl font-bold text-gray-900 dark:text-white">{stats.totalPoints.toLocaleString()}</div>
+                      <div className="text-sm text-gray-600 dark:text-gray-300">Total Points</div>
+                    </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
           </div>
-          <p className="text-sm text-gray-500 mt-4">
-            Use the Add/Remove buttons next to each user to manage points with custom amounts and detailed reasons.
-          </p>
-        </CardContent>
-      </Card>
 
       {/* Bulk Points Management */}
       <Card>
@@ -1534,108 +1916,206 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
         </CardContent>
       </Card>
 
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5" />
-            User Management
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4 mb-6">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="Search by name, email, or hall ticket..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
+          {/* Professional User Management Table */}
+          <Card className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-lg border border-white/30 shadow-xl rounded-2xl overflow-hidden">
+            <CardHeader className="pb-6 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950 dark:to-purple-950 border-b border-indigo-100 dark:border-indigo-800">
+              <CardTitle className="flex items-center gap-3 text-xl lg:text-2xl">
+                <div className="p-3 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl shadow-lg">
+                  <Shield className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-900 dark:text-white">User Management</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-300 font-normal">Manage user accounts and permissions</p>
+                </div>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              {/* Enhanced Search and Filter Section */}
+              <div className="flex flex-col xl:flex-row gap-4 mb-6 p-5 bg-gradient-to-r from-gray-50 to-slate-50 dark:from-gray-800 dark:to-slate-800 rounded-xl border border-gray-200 dark:border-gray-700">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                    <Input
+                      placeholder="Search by name, email, or hall ticket..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-12 h-12 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 rounded-lg text-sm"
+                    />
+                    {searchTerm && (
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                        <button 
+                          onClick={() => setSearchTerm("")}
+                          className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
+                        >
+                          <XCircle className="h-4 w-4 text-gray-400" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-full sm:w-48 h-12 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded-lg">
+                      <Filter className="h-4 w-4 mr-2" />
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Users ({users.length})</SelectItem>
+                      <SelectItem value="active">Active ({users.filter(u => u.status === 'active').length})</SelectItem>
+                      <SelectItem value="inactive">Inactive ({users.filter(u => u.status === 'inactive').length})</SelectItem>
+                      <SelectItem value="banned">Banned ({users.filter(u => u.status === 'banned').length})</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button 
+                    variant="outline" 
+                    className="h-12 px-6 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg font-medium"
+                    onClick={loadUsers}
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Refresh
+                  </Button>
+                </div>
               </div>
-            </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-48">
-                <Filter className="h-4 w-4 mr-2" />
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Users</SelectItem>
-                <SelectItem value="active">Active Only</SelectItem>
-                <SelectItem value="inactive">Inactive Only</SelectItem>
-                <SelectItem value="banned">Banned Only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
 
-          {/* Users Table */}
-          <div className="border rounded-lg">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={isAllSelected}
-                      onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
-                    />
-                  </TableHead>
-                  <TableHead>User</TableHead>
-                  <TableHead>Hall Ticket</TableHead>
-                  <TableHead>Department</TableHead>
-                  <TableHead>Points</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Joined</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center">
-                      <div className="flex items-center justify-center py-4">
-                        <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                        Loading users...
+              {/* Enhanced Selection Summary */}
+              {selectedUsers.length > 0 && (
+                <div className="mb-6 p-5 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-xl border-2 border-indigo-200 dark:border-indigo-800 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="p-3 bg-indigo-100 dark:bg-indigo-900 rounded-xl">
+                        <CheckSquare className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ) : filteredUsers.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-4">
-                      <div className="text-gray-500">
-                        {users.length === 0 ? 'No users found' : 'No users match your search criteria'}
+                      <div>
+                        <h4 className="font-bold text-indigo-900 dark:text-indigo-100 text-lg">
+                          {selectedUsers.length} user{selectedUsers.length !== 1 ? 's' : ''} selected
+                        </h4>
+                        <p className="text-indigo-600 dark:text-indigo-300 text-sm">
+                          Ready for bulk operations • {Math.round((selectedUsers.length / filteredUsers.length) * 100)}% of filtered users
+                        </p>
                       </div>
-                      <div className="text-xs text-gray-400 mt-1">
-                        Total users loaded: {users.length}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredUsers.map((user) => (
-                    <UserRow
-                      key={user.uid}
-                      user={user}
-                      isSelected={selectedUsers.includes(user.uid)}
-                      onSelectUser={handleSelectUser}
-                      onStatusChange={handleStatusChange}
-                      onAddPoints={handleUserAddPoints}
-                      onRemovePoints={handleUserRemovePoints}
-                      onDeleteUser={handleUserDelete}
-                      getStatusBadge={getStatusBadge}
-                    />
-                  ))
+                    </div>
+                    <div className="flex gap-3">
+                      <Button 
+                        variant="outline" 
+                        onClick={clearSelection}
+                        className="border-indigo-300 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/50 font-medium px-6"
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Clear Selection
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Results Summary Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                  <Users className="h-4 w-4" />
+                  <span>
+                    Showing <span className="font-semibold text-gray-900 dark:text-white">{filteredUsers.length}</span> of{' '}
+                    <span className="font-semibold text-gray-900 dark:text-white">{users.length}</span> users
+                    {searchTerm && <span> matching "{searchTerm}"</span>}
+                    {statusFilter !== "all" && <span> • Status: {statusFilter}</span>}
+                  </span>
+                </div>
+                {selectedUsers.length > 0 && (
+                  <div className="text-sm text-indigo-600 dark:text-indigo-400 font-medium">
+                    {selectedUsers.length} selected for bulk actions
+                  </div>
                 )}
-              </TableBody>
-            </Table>
-          </div>
+              </div>
 
-          {filteredUsers.length === 0 && (
-            <div className="text-center py-8 text-gray-500">
-              No users found matching your criteria.
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              {/* Modern Users Table */}
+              <div className="border-2 border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-white dark:bg-gray-800 shadow-sm">
+                <Table>
+                  <TableHeader className="bg-gray-50 dark:bg-gray-900">
+                    <TableRow className="border-gray-200 dark:border-gray-700">
+                      <TableHead className="w-12 text-center">
+                        <Checkbox
+                          checked={isAllSelected}
+                          onCheckedChange={(checked) => handleSelectAll(checked as boolean)}
+                          className="border-gray-300 dark:border-gray-600"
+                        />
+                      </TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100">User</TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100">Hall Ticket</TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100">Department</TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100">Points</TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100">Status</TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100">Joined</TableHead>
+                      <TableHead className="font-semibold text-gray-900 dark:text-gray-100 text-center">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loading ? (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center py-12">
+                          <div className="flex flex-col items-center justify-center">
+                            <div className="relative">
+                              <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+                            </div>
+                            <p className="mt-4 text-gray-600 dark:text-gray-300 font-medium">Loading users...</p>
+                            <p className="text-sm text-gray-400">Please wait while we fetch user data</p>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : filteredUsers.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center py-12">
+                          <div className="flex flex-col items-center justify-center">
+                            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
+                              <Users className="h-8 w-8 text-gray-400" />
+                            </div>
+                            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                              {users.length === 0 ? 'No users found' : 'No users match your search'}
+                            </h3>
+                            <p className="text-gray-500 dark:text-gray-400 mb-4">
+                              {users.length === 0 
+                                ? 'Get started by adding your first user to the system' 
+                                : 'Try adjusting your search criteria or filters'
+                              }
+                            </p>
+                            <div className="text-xs text-gray-400 bg-gray-50 dark:bg-gray-800 px-3 py-1 rounded-full">
+                              Total users loaded: {users.length}
+                            </div>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredUsers.map((user) => (
+                        <UserRow
+                          key={user.uid}
+                          user={user}
+                          isSelected={selectedUsers.includes(user.uid)}
+                          onSelectUser={handleSelectUser}
+                          onStatusChange={handleStatusChange}
+                          onAddPoints={handleUserAddPoints}
+                          onRemovePoints={handleUserRemovePoints}
+                          onDeleteUser={handleUserDelete}
+                          getStatusBadge={getStatusBadge}
+                        />
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Results Summary */}
+              {filteredUsers.length > 0 && (
+                <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-300">
+                      Showing {filteredUsers.length} of {users.length} users
+                    </span>
+                    <span className="text-gray-600 dark:text-gray-300">
+                      {selectedUsers.length} selected
+                    </span>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
       {/* Add Points Dialog */}
       <Dialog open={isAddPointsOpen} onOpenChange={setIsAddPointsOpen}>
@@ -1989,6 +2469,7 @@ export const AdminDashboard = ({ ProfileService, onEventCreated }: AdminDashboar
       </Dialog>
         </>
       )}
+      </div>
     </div>
   );
 };

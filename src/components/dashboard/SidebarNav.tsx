@@ -172,8 +172,7 @@ export const SidebarNav = ({
 
   return (
     <div className="h-full w-full bg-gradient-to-b from-slate-50/50 to-white/50 backdrop-blur-sm">
-      <ScrollArea className="h-full w-full">
-        <div className="space-y-8 pr-4 py-6 px-2 animate-in slide-in-from-left-5 duration-700">
+      <div className="space-y-8 pr-4 py-6 px-2 animate-in slide-in-from-left-5 duration-700">
         {/* Premium User Profile Card */}
         <div className="relative overflow-hidden rounded-2xl">
           <div className="absolute inset-0 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600"></div>
@@ -347,7 +346,7 @@ export const SidebarNav = ({
         </div>
 
         {/* Premium Sign Out Section */}
-        <div className="pt-6 border-t border-gradient-to-r from-slate-200 to-slate-100">
+        <div className="pt-6 pb-8 border-t border-gradient-to-r from-slate-200 to-slate-100">
           <Button
             variant="ghost"
             className="w-full justify-start h-12 text-sm text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-2xl group transition-all duration-300 border border-transparent hover:border-red-200 hover:shadow-lg hover:shadow-red-500/10"
@@ -366,9 +365,11 @@ export const SidebarNav = ({
               </svg>
             </div>
           </Button>
+          
+          {/* Additional spacing for mobile scrolling */}
+          <div className="h-4 lg:hidden"></div>
         </div>
-        </div>
-      </ScrollArea>
+      </div>
     </div>
   );
 };

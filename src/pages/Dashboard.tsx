@@ -12,7 +12,8 @@ import {
   User, ShoppingBag, Calendar, CreditCard, FileText, Store, MessageSquare, Users,
   TrendingUp, BookOpen, Target, Newspaper, MessageCircle, Bot, Briefcase, Shield,
   Settings, LogOut, Bell, Clock, Zap, Menu, X, Package, Trophy, UserCog, IdCard, RotateCcw, Award,
-  Presentation, Lightbulb, Code, Camera, Gamepad2, PartyPopper, ExternalLink, MapPin, Coins, Plus, Minus
+  Presentation, Lightbulb, Code, Camera, Gamepad2, PartyPopper, ExternalLink, MapPin, Coins, Plus, Minus,
+  ChevronUp, ChevronDown
 } from "lucide-react";
 import { SidebarNav } from "@/components/dashboard/SidebarNav";
 import { NewProfilePage } from "@/components/profile/SimpleProfilePage";
@@ -315,7 +316,7 @@ const Dashboard = () => {
           ></div>
         )}
         
-        <aside className={`fixed top-0 left-0 z-50 w-80 sm:w-72 h-screen bg-card/98 backdrop-blur-xl border-r border-border transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <aside className={`fixed top-0 left-0 z-50 w-80 sm:w-72 bg-card/98 backdrop-blur-xl border-r border-border transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 h-screen overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="flex items-center justify-between p-4 border-b border-border lg:hidden flex-shrink-0">
             <h2 className="text-lg font-semibold">Menu</h2>
             <Button 
@@ -329,8 +330,29 @@ const Dashboard = () => {
             </Button>
           </div>
           
-          <div className="h-full lg:h-screen flex flex-col overflow-hidden">
-            <div className="flex-1 p-4 lg:p-6 lg:pt-6 pt-0 overflow-y-auto">
+          <div 
+            id="mobile-sidebar-scroll" 
+            className="flex-1 overflow-y-auto overscroll-contain relative" 
+            style={{ height: 'calc(100vh - 72px)' }}
+            onScroll={(e) => {
+              const element = e.target as HTMLElement;
+              const scrollProgress = (element.scrollTop / (element.scrollHeight - element.clientHeight)) * 100;
+              const progressIndicator = document.getElementById('scroll-progress');
+              if (progressIndicator) {
+                progressIndicator.style.height = `${scrollProgress}%`;
+              }
+            }}
+          >
+            {/* Scroll Progress Indicator */}
+            <div className="absolute top-0 right-0 w-1 h-full bg-gray-200/30 lg:hidden z-10">
+              <div 
+                id="scroll-progress"
+                className="w-full bg-gradient-to-b from-blue-500 to-purple-600 transition-all duration-200 rounded-full"
+                style={{ height: '0%' }}
+              ></div>
+            </div>
+            
+            <div className="p-4 lg:p-6 lg:pt-6 pt-0 pb-24">
               <SidebarNav
                 activeSection={activeSection}
                 setActiveSection={handleSectionSelect}
@@ -338,6 +360,59 @@ const Dashboard = () => {
                 profile={profile}
               />
             </div>
+            
+            {/* Mobile Scroll Buttons - Only show when sidebar is open */}
+            {isSidebarOpen && (
+              <div className="fixed bottom-6 right-6 lg:hidden flex flex-col gap-3 z-60">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-14 w-14 rounded-full bg-white/95 backdrop-blur-md border-2 border-blue-200/60 shadow-xl hover:shadow-2xl hover:bg-blue-50 transition-all duration-300 hover:scale-110 active:scale-95"
+                  onClick={() => {
+                    const scrollElement = document.getElementById('mobile-sidebar-scroll');
+                    if (scrollElement) {
+                      scrollElement.scrollBy({ top: -300, behavior: 'smooth' });
+                    }
+                  }}
+                >
+                  <ChevronUp className="h-6 w-6 text-blue-600" />
+                  <span className="sr-only">Scroll Up</span>
+                </Button>
+                
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-14 w-14 rounded-full bg-white/95 backdrop-blur-md border-2 border-blue-200/60 shadow-xl hover:shadow-2xl hover:bg-blue-50 transition-all duration-300 hover:scale-110 active:scale-95"
+                  onClick={() => {
+                    const scrollElement = document.getElementById('mobile-sidebar-scroll');
+                    if (scrollElement) {
+                      scrollElement.scrollBy({ top: 300, behavior: 'smooth' });
+                    }
+                  }}
+                >
+                  <ChevronDown className="h-6 w-6 text-blue-600" />
+                  <span className="sr-only">Scroll Down</span>
+                </Button>
+                
+                {/* Quick Jump to Bottom Button */}
+                <div className="border-t border-blue-200/40 pt-2">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-12 w-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-110 active:scale-95"
+                    onClick={() => {
+                      const scrollElement = document.getElementById('mobile-sidebar-scroll');
+                      if (scrollElement) {
+                        scrollElement.scrollTo({ top: scrollElement.scrollHeight, behavior: 'smooth' });
+                      }
+                    }}
+                  >
+                    <LogOut className="h-5 w-5" />
+                    <span className="sr-only">Jump to Sign Out</span>
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </aside>
 
