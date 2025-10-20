@@ -16,7 +16,7 @@ import RefundCancellation from "./pages/RefundCancellation";
 import NotFound from "./pages/NotFound";
 import EmailVerificationPage from "./components/auth/EmailVerificationPage";
 import MongoDBTestPage from "./components/test/MongoDBTestPage";
-import HackathonsPage from "./pages/Hackathons.tsx";
+import HackathonsPage from "./pages/Hackathons";
 
 const queryClient = new QueryClient();
 

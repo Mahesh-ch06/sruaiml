@@ -44,7 +44,31 @@ const Dashboard = () => {
   const { profile, loading, activityHistory, completeProfile, addActivityPoints, ProfileService } = useEnhancedUserProfile();
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
-  const { currentUserRank, currentUserData } = useLeaderboard();
+  const { currentUserRank, currentUserData, loading: leaderboardLoading } = useLeaderboard();
+
+  // Calculate a fallback rank based on activity points if leaderboard rank is not available
+  const displayRank = (() => {
+    if (leaderboardLoading) return '...';
+    if (currentUserRank !== null && currentUserRank !== undefined) return currentUserRank.toString();
+    
+    // Fallback rank calculation based on activity points
+    const userPoints = profile?.activityPoints || 0;
+    if (userPoints === 0) return '--';
+    if (userPoints >= 500) return '1-5';
+    if (userPoints >= 300) return '6-15';
+    if (userPoints >= 100) return '16-50';
+    return '50+';
+  })();
+
+  const displayMessage = (() => {
+    if (leaderboardLoading) return 'Loading rank...';
+    if (currentUserRank && currentUserRank <= 10) return '🏆 Top 10!';
+    if (currentUserRank && currentUserRank > 10) return 'Keep climbing!';
+    
+    const userPoints = profile?.activityPoints || 0;
+    if (userPoints === 0) return 'Start earning points!';
+    return 'Estimated range';
+  })();
 
   // Show profile completion dialog only for Google users with incomplete profiles on first login
   const showProfileCompletion = profile && 
@@ -120,29 +144,6 @@ const Dashboard = () => {
     fetchUpcomingEvents();
   }, []);
 
-  // Test function to add sample activity points (for demonstration)
-  const addSampleActivityPoints = async () => {
-    if (!profile?.uid) return;
-    
-    const sampleActivities = [
-      { points: 50, reason: 'Event Registration Reward', type: 'earned' as const },
-      { points: 25, reason: 'Daily Check-in Bonus', type: 'earned' as const },
-      { points: 100, reason: 'Profile Completion', type: 'bonus' as const },
-      { points: 75, reason: 'Quiz Participation', type: 'earned' as const },
-      { points: 30, reason: 'Workshop Attendance', type: 'bonus' as const }
-    ];
-    
-    for (const activity of sampleActivities.slice(0, 1)) { // Add only one at a time
-      try {
-        await addActivityPoints(activity.points, activity.reason, activity.type);
-        toast.success(`Added ${activity.points} coins for ${activity.reason}`);
-        break; // Only add one activity per click
-      } catch (error) {
-        console.error('Error adding sample activity:', error);
-      }
-    }
-  };
-
   const dashboardSections = [
     { id: "overview", label: "Dashboard", icon: TrendingUp },
     { id: "profile", label: "Profile", icon: User },
@@ -204,9 +205,12 @@ const Dashboard = () => {
   const todayStr = format(new Date(), "MMMM d, yyyy");
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Floating Particles Background */}
-      <FloatingParticles />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/50">
+      {/* Professional Floating Particles Background */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-purple-500/5"></div>
+        <FloatingParticles />
+      </div>
       
       <div className="border-b border-border bg-card/95 backdrop-blur-xl sticky top-0 z-50">
         <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3">
@@ -337,9 +341,13 @@ const Dashboard = () => {
           </div>
         </aside>
 
-        {/* Main Content - Enhanced Mobile Optimization */}
-        <main className="flex-1 p-2 sm:p-3 md:p-6 lg:p-8 min-h-screen overflow-x-hidden overflow-y-auto">
-          {activeSection === "profile" && <NewProfilePage />}
+        {/* Premium Main Content Area */}
+        <main className="flex-1 p-4 sm:p-6 md:p-8 lg:p-12 min-h-screen overflow-x-hidden overflow-y-auto relative">
+          {/* Subtle Background Gradient */}
+          <div className="absolute inset-0 bg-gradient-to-b from-white/50 via-transparent to-white/30 pointer-events-none"></div>
+          
+          <div className="relative z-10">
+            {activeSection === "profile" && <NewProfilePage />}
           {activeSection === "points" && (
             <ActivityPointsDisplay 
               currentPoints={profile?.activityPoints || 0}
@@ -402,100 +410,245 @@ const Dashboard = () => {
           
           {activeSection === "overview" && (
             <div className="space-y-4 sm:space-y-6 lg:space-y-8 animate-fade-in">
-              {/* Admin Access Banner */}
+              {/* Premium Admin Access Banner */}
               {profile?.role === 'admin' && (
-                <div className="bg-gradient-to-r from-red-600 to-pink-600 rounded-xl sm:rounded-2xl p-4 sm:p-6 text-white shadow-lg">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
-                        <Shield className="h-6 w-6 text-white" />
+                <div className="relative overflow-hidden bg-gradient-to-r from-red-600 via-pink-600 to-purple-700 rounded-3xl shadow-2xl border border-red-200/20">
+                  <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent"></div>
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-white/10 to-transparent rounded-bl-3xl"></div>
+                  
+                  <div className="relative p-6 lg:p-8">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-6 lg:space-y-0">
+                      <div className="flex items-center gap-4">
+                        <div className="relative">
+                          <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-xl">
+                            <Shield className="h-8 w-8 text-white" />
+                          </div>
+                          <div className="absolute -top-2 -right-2 w-6 h-6 bg-yellow-400 rounded-full flex items-center justify-center">
+                            <span className="text-xs font-bold text-red-600">!</span>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <h3 className="text-xl lg:text-2xl font-bold text-white tracking-tight">
+                            Administrator Access
+                          </h3>
+                          <p className="text-white/90 text-sm lg:text-base font-medium">
+                            You have full administrative privileges and system control
+                          </p>
+                          <div className="flex items-center gap-3">
+                            <div className="px-3 py-1 bg-white/20 rounded-full text-xs font-semibold text-white">
+                              ADMIN PANEL
+                            </div>
+                            <div className="px-3 py-1 bg-white/20 rounded-full text-xs font-semibold text-white">
+                              USER MANAGEMENT
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="text-lg sm:text-xl font-bold">Admin Access Granted</h3>
-                        <p className="text-white/80 text-sm">You have administrative privileges</p>
+                      
+                      <div className="flex gap-3">
+                        <Button 
+                          onClick={() => setActiveSection("admin")}
+                          className="bg-white/20 hover:bg-white/30 text-white border border-white/30 hover:border-white/50 backdrop-blur-sm font-semibold shadow-xl"
+                        >
+                          <Shield className="h-4 w-4 mr-2" />
+                          Open Admin Panel
+                        </Button>
                       </div>
                     </div>
-                    <Button 
-                      onClick={() => setActiveSection("admin")}
-                      className="bg-white/20 hover:bg-white/30 text-white border-0"
-                    >
-                      <Shield className="h-4 w-4 mr-2" />
-                      Open Admin Panel
-                    </Button>
                   </div>
                 </div>
               )}
 
-              <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 text-white">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-4 sm:space-y-0">
-                  <div>
-                    <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2">
-                      👋 Welcome back, {profile?.fullName?.split(' ')[0] || 'Student'}!
-                    </h2>
-                    <p className="text-white/80 text-sm sm:text-base lg:text-lg">Ready to make your campus life easier?</p>
-                  </div>
-                  <div className="text-left sm:text-right">
-                    <p className="text-white/80 text-sm">Today's Date</p>
-                    <p className="text-lg sm:text-xl font-semibold">{todayStr}</p>
+              {/* Premium Professional Welcome Section */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 rounded-3xl shadow-2xl">
+                {/* Animated Background Pattern */}
+                <div className="absolute inset-0 opacity-20">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-purple-500/10"></div>
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:20px_20px]"></div>
+                </div>
+                
+                <div className="relative p-8 lg:p-12">
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-6 lg:space-y-0">
+                    {/* Welcome Content */}
+                    <div className="flex-1 space-y-4">
+                      <div className="inline-flex items-center px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20">
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse mr-3"></div>
+                        <span className="text-sm font-medium text-white/90">Dashboard Active</span>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <h1 className="text-3xl lg:text-4xl xl:text-5xl font-bold text-white tracking-tight">
+                          Welcome back,{' '}
+                          <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+                            {profile?.fullName?.split(' ')[0] || 'Student'}
+                          </span>
+                          <span className="inline-block ml-2 animate-bounce">👋</span>
+                        </h1>
+                        <p className="text-lg text-white/80 font-medium max-w-2xl">
+                          Ready to explore your learning journey and track your progress
+                        </p>
+                      </div>
+                      
+                      {/* Quick Stats Bar */}
+                      <div className="flex flex-wrap gap-6 pt-4">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                            <Trophy className="h-4 w-4 text-blue-400" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-white/60">Current Rank</p>
+                            <p className="font-bold text-white">#{displayRank}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center">
+                            <Coins className="h-4 w-4 text-emerald-400" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-white/60">Total Points</p>
+                            <p className="font-bold text-white">{profile?.activityPoints?.toLocaleString() || '0'}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Enhanced Date & Time Card */}
+                    <div className="lg:ml-8">
+                      <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20 shadow-xl hover:bg-white/15 transition-all duration-300">
+                        <div className="text-center space-y-3">
+                          <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-purple-500 rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+                            <Calendar className="h-6 w-6 text-white" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-white/60 uppercase tracking-wider font-semibold">Today</p>
+                            <p className="text-xl font-bold text-white">{format(new Date(), "MMM d")}</p>
+                            <p className="text-sm text-white/80">{format(new Date(), "EEEE")}</p>
+                          </div>
+                          <div className="pt-2 border-t border-white/20">
+                            <p className="text-xs text-white/60">{format(new Date(), "HH:mm")}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-                <Card className="shadow-lg hover:shadow-xl transition-all duration-300">
-                  <CardContent className="p-3 sm:p-4 lg:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3 lg:space-x-4">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-blue-500/20 flex items-center justify-center mx-auto sm:mx-0">
-                        <Briefcase className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-blue-500" />
+              {/* Premium Executive Stats Dashboard */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+                {/* Enhanced Projects Card */}
+                <Card className="group relative overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-700 transform hover:-translate-y-3 hover:scale-105 border-0 bg-white/95 backdrop-blur-sm">
+                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-blue-600/10 to-indigo-600/15 group-hover:from-blue-500/15 group-hover:to-indigo-600/25 transition-all duration-700"></div>
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-blue-500/10 to-transparent rounded-bl-3xl"></div>
+                  <CardContent className="relative p-8">
+                    <div className="flex flex-col items-center text-center space-y-5">
+                      <div className="relative">
+                        <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+                          <Briefcase className="h-8 w-8 text-white" />
+                        </div>
+                        <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-blue-400 to-blue-600 rounded-full flex items-center justify-center">
+                          <span className="text-xs font-bold text-white">0</span>
+                        </div>
                       </div>
-                      <div className="text-center sm:text-left">
-                        <p className="text-lg sm:text-xl lg:text-2xl font-bold">0</p>
-                        <p className="text-xs sm:text-sm text-muted-foreground">Total Projects</p>
+                      <div className="space-y-3">
+                        <h3 className="text-4xl font-black text-slate-900 tracking-tight">0</h3>
+                        <h4 className="text-base font-bold text-blue-700 tracking-wide">ACTIVE PROJECTS</h4>
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-8 h-1 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full"></div>
+                        </div>
+                        <p className="text-xs text-slate-600 font-semibold uppercase tracking-wider">Ready to innovate</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-lg hover:shadow-xl transition-all duration-300">
-                  <CardContent className="p-3 sm:p-4 lg:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3 lg:space-x-4">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-purple-500/20 flex items-center justify-center mx-auto sm:mx-0">
-                        <Calendar className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-purple-500" />
+                {/* Enhanced Events Card */}
+                <Card className="group relative overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-700 transform hover:-translate-y-3 hover:scale-105 border-0 bg-white/95 backdrop-blur-sm">
+                  <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-purple-600/10 to-pink-600/15 group-hover:from-purple-500/15 group-hover:to-pink-600/25 transition-all duration-700"></div>
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-500/10 to-transparent rounded-bl-3xl"></div>
+                  <CardContent className="relative p-8">
+                    <div className="flex flex-col items-center text-center space-y-5">
+                      <div className="relative">
+                        <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+                          <Calendar className="h-8 w-8 text-white" />
+                        </div>
+                        <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-purple-400 to-pink-500 rounded-full flex items-center justify-center animate-pulse">
+                          <div className="w-2 h-2 bg-white rounded-full"></div>
+                        </div>
                       </div>
-                      <div className="text-center sm:text-left">
-                        <p className="text-lg sm:text-xl lg:text-2xl font-bold">0</p>
-                        <p className="text-xs sm:text-sm text-muted-foreground">Events Today</p>
+                      <div className="space-y-3">
+                        <h3 className="text-4xl font-black text-slate-900 tracking-tight">0</h3>
+                        <h4 className="text-base font-bold text-purple-700 tracking-wide">EVENTS TODAY</h4>
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-8 h-1 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full"></div>
+                        </div>
+                        <p className="text-xs text-slate-600 font-semibold uppercase tracking-wider">Stay connected</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
+                {/* Enhanced Leaderboard Card */}
                 <Card 
-                  className="shadow-lg hover:shadow-xl transition-all duration-300 cursor-pointer hover:bg-primary/5"
-                  onClick={handleLeaderboardClick}
+                  className="group relative overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-700 transform hover:-translate-y-3 hover:scale-105 border-0 bg-white/95 backdrop-blur-sm cursor-pointer"
+                  onClick={() => setActiveSection("leaderboard")}
                 >
-                  <CardContent className="p-3 sm:p-4 lg:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3 lg:space-x-4">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-yellow-500/20 flex items-center justify-center mx-auto sm:mx-0">
-                        <Trophy className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-yellow-500" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/5 via-orange-500/10 to-red-500/15 group-hover:from-yellow-500/15 group-hover:to-red-500/25 transition-all duration-700"></div>
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-yellow-500/10 to-transparent rounded-bl-3xl"></div>
+                  <CardContent className="relative p-8">
+                    <div className="flex flex-col items-center text-center space-y-5">
+                      <div className="relative">
+                        <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-yellow-500 to-orange-600 flex items-center justify-center shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+                          <Trophy className="h-8 w-8 text-white" />
+                        </div>
+                        {currentUserRank && currentUserRank <= 10 && (
+                          <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
+                            <span className="text-xs font-bold text-white">🏆</span>
+                          </div>
+                        )}
                       </div>
-                      <div className="text-center sm:text-left">
-                        <p className="text-lg sm:text-xl lg:text-2xl font-bold">#{currentUserRank || '...'}</p>
-                        <p className="text-xs sm:text-sm text-muted-foreground">Leaderboard</p>
+                      <div className="space-y-3">
+                        <h3 className="text-4xl font-black text-slate-900 tracking-tight">#{displayRank}</h3>
+                        <h4 className="text-base font-bold text-yellow-700 tracking-wide">YOUR RANK</h4>
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-8 h-1 bg-gradient-to-r from-yellow-500 to-orange-600 rounded-full"></div>
+                        </div>
+                        <p className="text-xs text-slate-600 font-semibold uppercase tracking-wider">{displayMessage}</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-lg hover:shadow-xl transition-all duration-300">
-                  <CardContent className="p-3 sm:p-4 lg:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-3 lg:space-x-4">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl lg:rounded-2xl bg-emerald-500/20 flex items-center justify-center mx-auto sm:mx-0">
-                        <Target className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-emerald-500" />
+                {/* Enhanced Activity Points Card */}
+                <Card className="group relative overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-700 transform hover:-translate-y-3 hover:scale-105 border-0 bg-white/95 backdrop-blur-sm">
+                  <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 via-teal-500/10 to-green-600/15 group-hover:from-emerald-500/15 group-hover:to-green-600/25 transition-all duration-700"></div>
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-emerald-500/10 to-transparent rounded-bl-3xl"></div>
+                  <CardContent className="relative p-8">
+                    <div className="flex flex-col items-center text-center space-y-5">
+                      <div className="relative">
+                        <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500">
+                          <Zap className="h-8 w-8 text-white" />
+                        </div>
+                        <div className="absolute -top-1 -right-1 w-6 h-6 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full flex items-center justify-center animate-pulse">
+                          <Coins className="h-3 w-3 text-white" />
+                        </div>
                       </div>
-                      <div className="text-center sm:text-left">
-                        <p className="text-lg sm:text-xl lg:text-2xl font-bold">{profile?.activityPoints?.toLocaleString() || 0}</p>
-                        <p className="text-xs sm:text-sm text-muted-foreground">Activity Points</p>
+                      <div className="space-y-3">
+                        <h3 className="text-4xl font-black text-slate-900 tracking-tight">{profile?.activityPoints?.toLocaleString() || '0'}</h3>
+                        <h4 className="text-base font-bold text-emerald-700 tracking-wide">ACTIVITY POINTS</h4>
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-8 h-1 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full"></div>
+                        </div>
+                        <p className="text-xs text-slate-600 font-semibold uppercase tracking-wider">
+                          {(profile?.activityPoints || 0) < 50 ? 'Building momentum' : 'Excellent progress'}
+                        </p>
+                        {/* Enhanced Progress Indicator */}
+                        <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden mt-4">
+                          <div 
+                            className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full transition-all duration-1000 ease-out shadow-lg"
+                            style={{ width: `${Math.min(((profile?.activityPoints || 0) / 200) * 100, 100)}%` }}
+                          ></div>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
@@ -503,65 +656,80 @@ const Dashboard = () => {
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:gap-8">
-                <Card className="shadow-lg">
-                  <CardHeader className="pb-3 sm:pb-4">
-                    <CardTitle className="flex items-center text-base sm:text-lg">
-                      <Coins className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-yellow-500" />
-                      Coins History
+                <Card className="shadow-xl hover:shadow-2xl transition-all duration-300 border-0 bg-gradient-to-br from-white to-yellow-50/30">
+                  <CardHeader className="pb-4 border-b border-yellow-200/50">
+                    <CardTitle className="flex items-center text-lg font-bold">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center mr-3 shadow-lg">
+                        <Coins className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <span className="text-slate-800">Activity Coins</span>
+                        <p className="text-xs text-muted-foreground font-normal mt-1">Recent transactions & earnings</p>
+                      </div>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-3 sm:space-y-4">
+                  <CardContent className="p-6">
                     {activityHistory && activityHistory.length > 0 ? (
-                      activityHistory.slice(0, 3).map((activity, index) => {
-                        const isPositive = activity.type === 'earned' || activity.type === 'bonus';
-                        const iconColor = isPositive ? 'text-green-500' : 'text-red-500';
-                        const bgColor = isPositive ? 'bg-green-500/20' : 'bg-red-500/20';
-                        const textColor = isPositive ? 'text-green-500' : 'text-red-500';
-                        const sign = isPositive ? '+' : '-';
-                        
-                        return (
-                          <div key={activity.id || index} className="flex items-center space-x-3 p-2 sm:p-3 rounded-lg sm:rounded-xl bg-card border">
-                            <div className={`w-6 h-6 sm:w-8 sm:h-8 rounded-full ${bgColor} flex items-center justify-center flex-shrink-0`}>
-                              {isPositive ? (
-                                <Plus className={`h-3 w-3 sm:h-4 sm:w-4 ${iconColor}`} />
-                              ) : (
-                                <Minus className={`h-3 w-3 sm:h-4 sm:w-4 ${iconColor}`} />
-                              )}
+                      <div className="space-y-4">
+                        {activityHistory.slice(0, 3).map((activity, index) => {
+                          const isPositive = activity.type === 'earned' || activity.type === 'bonus';
+                          const iconColor = isPositive ? 'text-emerald-600' : 'text-red-500';
+                          const bgColor = isPositive ? 'bg-gradient-to-br from-emerald-500/20 to-green-500/10' : 'bg-gradient-to-br from-red-500/20 to-pink-500/10';
+                          const textColor = isPositive ? 'text-emerald-600' : 'text-red-500';
+                          const borderColor = isPositive ? 'border-emerald-200' : 'border-red-200';
+                          const sign = isPositive ? '+' : '-';
+                          
+                          return (
+                            <div key={activity.id || index} className={`flex items-center space-x-4 p-4 rounded-2xl ${bgColor} border ${borderColor} hover:scale-[1.02] transition-all duration-200`}>
+                              <div className={`w-12 h-12 rounded-2xl ${isPositive ? 'bg-emerald-500' : 'bg-red-500'} flex items-center justify-center shadow-lg`}>
+                                {isPositive ? (
+                                  <Plus className="h-5 w-5 text-white" />
+                                ) : (
+                                  <Minus className="h-5 w-5 text-white" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-slate-800 truncate">{activity.reason}</p>
+                                <p className="text-xs text-slate-600 mt-1">
+                                  {activity.createdAt ? new Date(activity.createdAt).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  }) : 'Recent transaction'}
+                                </p>
+                              </div>
+                              <div className={`${textColor} font-bold text-lg flex items-center gap-1`}>
+                                {sign}{activity.points}
+                                <Coins className="h-4 w-4" />
+                              </div>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs sm:text-sm font-medium truncate">{activity.reason}</p>
-                              <p className="text-xs text-muted-foreground">
-                                {sign}{activity.points} coins • {activity.createdAt ? new Date(activity.createdAt).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                }) : 'Date N/A'}
-                              </p>
-                            </div>
-                            <div className={`${textColor} font-semibold text-sm`}>
-                              {sign}{activity.points}
-                            </div>
-                          </div>
-                        );
-                      })
+                          );
+                        })}
+                      </div>
                     ) : (
-                      <div className="text-center py-6">
-                        <Coins className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">No coin transactions yet</p>
-                        <p className="text-xs text-muted-foreground">Start participating to earn coins!</p>
+                      <div className="text-center py-12">
+                        <div className="w-20 h-20 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-yellow-500/20 to-orange-500/20 flex items-center justify-center">
+                          <Coins className="h-10 w-10 text-yellow-600" />
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-800 mb-2">No transactions yet</h3>
+                        <p className="text-sm text-slate-600 mb-4">Start participating in activities to earn coins!</p>
+                        <div className="inline-flex items-center px-4 py-2 rounded-xl bg-yellow-100 text-yellow-700 text-sm font-medium">
+                          <Zap className="h-4 w-4 mr-2" />
+                          Get active and earn rewards
+                        </div>
                       </div>
                     )}
                     
                     {activityHistory && activityHistory.length > 3 && (
-                      <div className="pt-2 border-t">
+                      <div className="pt-6 border-t border-yellow-200/50 mt-6">
                         <Button
-                          variant="ghost"
-                          size="sm"
-                          className="w-full"
+                          variant="outline"
+                          className="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-white border-0 hover:from-yellow-600 hover:to-orange-600 font-semibold"
                           onClick={() => setActiveSection("points")}
                         >
-                          View All Activity
+                          <Trophy className="h-4 w-4 mr-2" />
+                          View All Transactions
                         </Button>
                       </div>
                     )}
@@ -570,84 +738,164 @@ const Dashboard = () => {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-                <Card className="lg:col-span-2 shadow-lg">
-                  <CardHeader className="pb-3 sm:pb-4">
-                    <CardTitle className="flex items-center text-base sm:text-lg">
-                      <Calendar className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-primary" />
-                      Upcoming Events
+                <Card className="lg:col-span-2 shadow-xl hover:shadow-2xl transition-all duration-300 border-0 bg-gradient-to-br from-white to-blue-50/30">
+                  <CardHeader className="pb-4 border-b border-blue-200/50">
+                    <CardTitle className="flex items-center text-lg font-bold">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mr-3 shadow-lg">
+                        <Calendar className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <span className="text-slate-800">Upcoming Events</span>
+                        <p className="text-xs text-muted-foreground font-normal mt-1">Don't miss out on exciting activities</p>
+                      </div>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="p-6">
                     {loadingUpcomingEvents ? (
-                      <div className="text-center py-8">
-                        <Clock className="h-8 w-8 animate-spin mx-auto mb-2" />
-                        <p className="text-muted-foreground">Loading events...</p>
+                      <div className="text-center py-12">
+                        <div className="w-16 h-16 mx-auto mb-4 rounded-3xl bg-blue-500/20 flex items-center justify-center">
+                          <Clock className="h-8 w-8 animate-spin text-blue-600" />
+                        </div>
+                        <p className="text-slate-600 font-medium">Loading exciting events...</p>
                       </div>
                     ) : upcomingEvents.length > 0 ? (
-                      <div className="space-y-3 sm:space-y-4">
+                      <div className="space-y-4">
                         {upcomingEvents.map((event: any, index: number) => (
-                          <div key={event._id || index} className="flex items-center justify-between p-3 sm:p-4 rounded-lg sm:rounded-xl border border-border">
-                            <div className="flex items-center space-x-3 sm:space-x-4 flex-1 min-w-0">
-                              <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 rounded-xl sm:rounded-2xl bg-blue-500/20 flex items-center justify-center flex-shrink-0">
-                                <Calendar className="h-4 w-4 sm:h-5 sm:w-5 lg:h-6 lg:w-6 text-blue-500" />
+                          <div key={event._id || index} className="group p-4 rounded-2xl bg-gradient-to-br from-blue-500/5 to-purple-500/5 border border-blue-200/50 hover:border-blue-300 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center space-x-4 flex-1 min-w-0">
+                                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-all duration-300">
+                                  <Calendar className="h-6 w-6 text-white" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="font-bold text-slate-800 text-base truncate">{event.title}</h4>
+                                  <p className="text-sm text-slate-600 truncate mt-1">{event.description}</p>
+                                  <div className="flex items-center gap-4 mt-2">
+                                    <div className="flex items-center gap-1 text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded-lg">
+                                      <Clock className="h-3 w-3" />
+                                      {event.time || 'Time TBA'}
+                                    </div>
+                                    {event.location && (
+                                      <div className="flex items-center gap-1 text-xs text-purple-600 bg-purple-100 px-2 py-1 rounded-lg">
+                                        <MapPin className="h-3 w-3" />
+                                        {event.location}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
-                              <div className="min-w-0 flex-1">
-                                <h4 className="font-semibold text-sm sm:text-base truncate">{event.title}</h4>
-                                <p className="text-xs sm:text-sm text-muted-foreground truncate">{event.description}</p>
+                              <div className="text-right flex-shrink-0 ml-4">
+                                <div className="bg-white rounded-xl p-3 shadow-lg border border-blue-200/50">
+                                  <p className="text-sm font-bold text-slate-800">
+                                    {event.date ? new Date(event.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBA'}
+                                  </p>
+                                  <p className="text-xs text-blue-600 font-medium">
+                                    {event.date ? new Date(event.date).toLocaleDateString('en-US', { weekday: 'short' }) : 'Date TBA'}
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                            <div className="text-right flex-shrink-0 ml-2">
-                              <p className="text-xs sm:text-sm font-medium">
-                                {event.date ? new Date(event.date).toLocaleDateString() : 'Date TBA'}
-                              </p>
-                              <p className="text-xs text-muted-foreground">{event.time || 'Time TBA'}</p>
                             </div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div className="text-center py-8">
-                        <Calendar className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                        <h3 className="text-lg font-semibold mb-2">No events available right now</h3>
-                        <p className="text-muted-foreground mb-4">Check back later for upcoming events and activities</p>
+                      <div className="text-center py-12">
+                        <div className="w-20 h-20 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
+                          <Calendar className="h-10 w-10 text-blue-600" />
+                        </div>
+                        <h3 className="text-lg font-bold text-slate-800 mb-2">No events scheduled</h3>
+                        <p className="text-sm text-slate-600 mb-6">Check back later for exciting upcoming events and activities</p>
                         {profile?.role === 'admin' && (
                           <Button
                             variant="outline"
                             onClick={() => setActiveSection("admin")}
-                            className="flex items-center gap-2"
+                            className="bg-gradient-to-r from-blue-500 to-purple-600 text-white border-0 hover:from-blue-600 hover:to-purple-700 font-semibold"
                           >
-                            <Plus className="h-4 w-4" />
-                            Create Event
+                            <Plus className="h-4 w-4 mr-2" />
+                            Create New Event
                           </Button>
                         )}
+                        <div className="mt-4 inline-flex items-center px-4 py-2 rounded-xl bg-blue-100 text-blue-700 text-sm font-medium">
+                          <Bell className="h-4 w-4 mr-2" />
+                          Stay tuned for announcements
+                        </div>
                       </div>
                     )}
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-lg">
-                  <CardHeader className="pb-3 sm:pb-4">
-                    <CardTitle className="flex items-center text-base sm:text-lg">
-                      <Bell className="h-4 w-4 sm:h-5 sm:w-5 mr-2 text-orange-500" />
-                      Notifications
+                <Card className="shadow-xl hover:shadow-2xl transition-all duration-300 border-0 bg-gradient-to-br from-white to-orange-50/30">
+                  <CardHeader className="pb-4 border-b border-orange-200/50">
+                    <CardTitle className="flex items-center text-lg font-bold">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center mr-3 shadow-lg">
+                        <Bell className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <span className="text-slate-800">Notifications</span>
+                        <p className="text-xs text-muted-foreground font-normal mt-1">Stay updated with latest news</p>
+                      </div>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-blue-500/10 border border-blue-500/20">
-                        <p className="text-xs sm:text-sm font-medium text-blue-500">New AI project approved</p>
-                        <p className="text-xs text-muted-foreground mt-1">Your ML research proposal accepted</p>
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
+                      <div className="group p-4 rounded-2xl bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border border-blue-200/50 hover:border-blue-300 hover:shadow-lg transition-all duration-300">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-lg flex-shrink-0">
+                            <Lightbulb className="h-5 w-5 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="text-sm font-bold text-blue-700 mb-1">New AI Project Approved! 🎉</h4>
+                            <p className="text-xs text-slate-600">Your machine learning research proposal has been accepted for the upcoming semester</p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                              <span className="text-xs text-blue-600 font-medium">Just now</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                       
-                      <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-purple-500/10 border border-purple-500/20">
-                        <p className="text-xs sm:text-sm font-medium text-purple-500">Workshop reminder</p>
-                        <p className="text-xs text-muted-foreground mt-1">Deep Learning session tomorrow</p>
+                      <div className="group p-4 rounded-2xl bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-200/50 hover:border-purple-300 hover:shadow-lg transition-all duration-300">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center shadow-lg flex-shrink-0">
+                            <Code className="h-5 w-5 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="text-sm font-bold text-purple-700 mb-1">Workshop Reminder 📚</h4>
+                            <p className="text-xs text-slate-600">Deep Learning fundamentals session starts tomorrow at 2 PM in Lab 301</p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+                              <span className="text-xs text-purple-600 font-medium">2 hours ago</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                       
-                      <div className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-green-500/10 border border-green-500/20">
-                        <p className="text-xs sm:text-sm font-medium text-green-500">New club invitation</p>
-                        <p className="text-xs text-muted-foreground mt-1">Join our AI research team!</p>
+                      <div className="group p-4 rounded-2xl bg-gradient-to-br from-emerald-500/10 to-teal-500/10 border border-emerald-200/50 hover:border-emerald-300 hover:shadow-lg transition-all duration-300">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg flex-shrink-0">
+                            <Users className="h-5 w-5 text-white" />
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="text-sm font-bold text-emerald-700 mb-1">Club Invitation 🚀</h4>
+                            <p className="text-xs text-slate-600">You're invited to join our AI Research Team. Exciting projects await!</p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                              <span className="text-xs text-emerald-600 font-medium">1 day ago</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
+                    </div>
+                    
+                    <div className="pt-6 border-t border-orange-200/50 mt-6">
+                      <Button
+                        variant="outline"
+                        className="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white border-0 hover:from-orange-600 hover:to-red-600 font-semibold"
+                        onClick={() => {/* Add navigation to notifications page */}}
+                      >
+                        <Bell className="h-4 w-4 mr-2" />
+                        View All Notifications
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -675,6 +923,7 @@ const Dashboard = () => {
               </Button>
             </div>
           )}
+          </div>
          </main>
        </div>
        
