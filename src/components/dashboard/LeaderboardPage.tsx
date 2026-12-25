@@ -1,61 +1,64 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { 
-  Trophy, Medal, Award, Users, TrendingUp, Crown, 
-  Search, Star, Flame
-} from "lucide-react";
+import { Award, Crown, Medal, Search, TrendingUp, Trophy, Users } from "lucide-react";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
+
+interface LeaderboardEntry {
+  uid: string;
+  email: string;
+  fullName?: string;
+  displayName?: string;
+  department?: string;
+  activityPoints: number;
+  rank: number;
+  isCurrentUser?: boolean;
+}
 
 export const LeaderboardPage = () => {
   const { leaderboardUsers, loading, error } = useLeaderboard();
   const [searchTerm, setSearchTerm] = useState("");
-  
-  // Helper functions - defined before use
-  const getUserDisplayName = (user: any) => {
-    return user.fullName || user.displayName || user.email.split('@')[0];
+
+  const getUserDisplayName = (user: LeaderboardEntry) =>
+    user.fullName || user.displayName || user.email.split("@")[0];
+
+  const getAvatarInitials = (user: LeaderboardEntry) => {
+    const source = user.fullName || user.displayName || user.email;
+    return source
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
   };
 
-  const getAvatarInitials = (user: any) => {
-    if (user.fullName) {
-      return user.fullName.split(' ').map((n: string) => n[0]).join('').toUpperCase();
-    }
-    if (user.displayName) {
-      return user.displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase();
-    }
-    return user.email[0].toUpperCase();
+  const getRankBadge = (rank: number) => {
+    if (rank === 1) return <Trophy className="h-4 w-4 text-amber-500" />;
+    if (rank === 2) return <Medal className="h-4 w-4 text-slate-400" />;
+    if (rank === 3) return <Award className="h-4 w-4 text-amber-700" />;
+    return <span className="text-xs font-mono font-semibold text-slate-500">#{rank}</span>;
   };
 
-  const getRankIcon = (rank: number) => {
-    if (rank === 1) return <Trophy className="h-5 w-5 text-yellow-500" />;
-    if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
-    if (rank === 3) return <Award className="h-5 w-5 text-amber-600" />;
-    return <span className="text-sm font-bold text-muted-foreground">#{rank}</span>;
-  };
-  
-  // Filter and search logic - now that helper functions are defined
-  const filteredUsers = leaderboardUsers?.filter(user => {
-    const matchesSearch = searchTerm === "" || 
-      getUserDisplayName(user).toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    return matchesSearch;
-  }) || [];
+  const filteredUsers =
+    (leaderboardUsers as LeaderboardEntry[] | undefined)?.filter((user) => {
+      if (searchTerm === "") return true;
+      return (
+        getUserDisplayName(user).toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }) || [];
 
   if (loading) {
     return (
-      <div className="space-y-4 sm:space-y-6">
+      <div className="space-y-6">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-            <Crown className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500" />
-            Leaderboard
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Compete with fellow club members</p>
+          <h2 className="text-2xl font-bold text-slate-950">Leaderboard</h2>
+          <p className="text-sm text-slate-500">Cohort rankings across club activities</p>
         </div>
-        <div className="flex items-center justify-center py-8 sm:py-12">
-          <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-b-2 border-primary"></div>
+        <div className="flex items-center justify-center py-14">
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-blue-600" />
         </div>
       </div>
     );
@@ -63,140 +66,130 @@ export const LeaderboardPage = () => {
 
   if (error) {
     return (
-      <div className="space-y-4 sm:space-y-6">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-            <Crown className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500" />
-            Leaderboard
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Compete with fellow club members</p>
-        </div>
-        <Card>
-          <CardContent className="pt-8 pb-8 sm:pt-12 sm:pb-12">
-            <div className="text-center">
-              <p className="text-red-500 mb-2">Error loading leaderboard</p>
-              <p className="text-sm text-muted-foreground">{error}</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="border-slate-200 bg-white">
+        <CardContent className="py-12 text-center">
+          <p className="text-red-600 font-medium mb-1">Unable to load leaderboard</p>
+          <p className="text-xs text-slate-500">{error}</p>
+        </CardContent>
+      </Card>
     );
   }
 
   if (!leaderboardUsers || leaderboardUsers.length === 0) {
     return (
-      <div className="space-y-4 sm:space-y-6">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-            <Crown className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500" />
-            Leaderboard
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Compete with fellow club members</p>
-        </div>
-        <Card>
-          <CardContent className="pt-8 pb-8 sm:pt-12 sm:pb-12">
-            <div className="text-center">
-              <Users className="h-8 w-8 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-base sm:text-lg font-medium mb-2">No users yet</h3>
-              <p className="text-sm sm:text-base text-muted-foreground">Be the first to earn activity points!</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="border-slate-200 bg-white">
+        <CardContent className="py-12 text-center">
+          <Users className="h-10 w-10 mx-auto text-slate-300 mb-3" />
+          <h3 className="text-base font-semibold text-slate-900">No members ranked yet</h3>
+          <p className="text-sm text-slate-500 mt-1">Be the first to earn activity points.</p>
+        </CardContent>
+      </Card>
     );
   }
 
   const topThree = filteredUsers.slice(0, 3);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-            <Crown className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500" />
+          <h2 className="text-2xl font-bold text-slate-950 flex items-center gap-2">
+            <Crown className="h-6 w-6 text-blue-600" />
             Leaderboard
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Compete with fellow club members and earn your place!</p>
+          <p className="text-sm text-slate-600 mt-0.5">
+            Live member rankings based on verified club activity points
+          </p>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="text-center">
-            <p className="text-2xl font-bold text-primary">{filteredUsers.length}</p>
-            <p className="text-xs text-muted-foreground">Students</p>
-          </div>
-          <div className="text-center">
-            <p className="text-2xl font-bold text-green-600">
-              {filteredUsers.reduce((sum, user) => sum + user.activityPoints, 0).toLocaleString()}
+
+        <div className="flex items-center gap-6 bg-white border border-slate-200/90 rounded-xl px-4 py-2.5 shadow-xs">
+          <div>
+            <p className="text-lg font-bold text-slate-950 tabular-nums-kpi leading-none">
+              {filteredUsers.length}
             </p>
-            <p className="text-xs text-muted-foreground">Total Points</p>
+            <p className="text-[11px] text-slate-500 mt-1">Members</p>
+          </div>
+          <div className="h-6 w-px bg-slate-200" />
+          <div>
+            <p className="text-lg font-bold text-blue-600 tabular-nums-kpi leading-none">
+              {filteredUsers.reduce((sum, u) => sum + u.activityPoints, 0).toLocaleString()}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">Total Points</p>
           </div>
         </div>
       </div>
 
       {/* Search */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search students by name or email..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          {searchTerm && (
-            <p className="text-sm text-muted-foreground mt-2">
-              Showing {filteredUsers.length} of {leaderboardUsers.length} students
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <div className="relative">
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Input
+          placeholder="Search members by name or email..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10 h-10 bg-white border-slate-200/90 shadow-xs"
+        />
+      </div>
 
       {/* Top 3 Podium */}
       {topThree.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 mb-4 sm:mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {topThree.map((student) => (
-            <Card 
-              key={student.uid} 
-              className={`${
-                student.rank === 1 
-                  ? 'border-yellow-500 bg-gradient-to-br from-yellow-50 to-yellow-100 dark:from-yellow-950/20 dark:to-yellow-900/20' 
-                  : student.rank === 2 
-                  ? 'border-gray-400 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/20 dark:to-gray-900/20' 
-                  : 'border-amber-600 bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950/20 dark:to-amber-900/20'
-              } ${student.isCurrentUser ? 'ring-2 ring-primary' : ''}`}
+            <Card
+              key={student.uid}
+              className={`border bg-white shadow-xs rounded-xl ${
+                student.rank === 1
+                  ? "border-amber-300 ring-1 ring-amber-200/60"
+                  : student.isCurrentUser
+                  ? "border-blue-300 ring-1 ring-blue-200"
+                  : "border-slate-200/90"
+              }`}
             >
-              <CardContent className="pt-4 sm:pt-6">
-                <div className="text-center space-y-3 sm:space-y-4">
-                  <div className="flex justify-center">
-                    {getRankIcon(student.rank)}
-                  </div>
-                  <Avatar className="h-12 w-12 sm:h-16 sm:w-16 mx-auto">
-                    <AvatarImage src="" />
-                    <AvatarFallback className="text-base sm:text-lg bg-primary text-primary-foreground">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <Badge
+                    variant="outline"
+                    className={`font-mono text-xs ${
+                      student.rank === 1
+                        ? "border-amber-300 bg-amber-50 text-amber-800"
+                        : "border-slate-200 bg-slate-50 text-slate-700"
+                    }`}
+                  >
+                    Rank #{student.rank}
+                  </Badge>
+                  {getRankBadge(student.rank)}
+                </div>
+
+                <div className="flex items-center gap-3 mb-4">
+                  <Avatar className="h-11 w-11 border border-slate-200">
+                    <AvatarFallback className="bg-slate-950 text-white text-xs font-bold">
                       {getAvatarInitials(student)}
                     </AvatarFallback>
                   </Avatar>
-                  <div>
-                    <h3 className="font-semibold text-center">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-sm text-slate-950 truncate">
                       {getUserDisplayName(student)}
                     </h3>
-                    <div className="flex items-center justify-center gap-2 flex-wrap mt-1">
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       {student.isCurrentUser && (
-                        <Badge variant="secondary">You</Badge>
+                        <Badge className="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] px-1.5 py-0 hover:bg-blue-50">
+                          You
+                        </Badge>
                       )}
                       {student.department && (
-                        <Badge variant="outline">
-                          {student.department}
-                        </Badge>
+                        <span className="text-[11px] text-slate-500 capitalize truncate">
+                          {student.department.replace(/-/g, " ")}
+                        </span>
                       )}
                     </div>
                   </div>
-                  <div className="text-xl sm:text-2xl font-bold text-primary">
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                  <span className="text-xs text-slate-500">Activity Points</span>
+                  <span className="text-xl font-bold text-slate-950 tabular-nums-kpi">
                     {student.activityPoints.toLocaleString()}
-                  </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Activity Points</p>
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -205,60 +198,61 @@ export const LeaderboardPage = () => {
       )}
 
       {/* Full Rankings */}
-      <Card>
-        <CardHeader className="pb-3 sm:pb-6">
-          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <TrendingUp className="h-4 w-4 sm:h-5 sm:w-5" />
-            Full Rankings
+      <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
+        <CardHeader className="pb-3 border-b border-slate-100">
+          <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-950">
+            <TrendingUp className="h-4 w-4 text-blue-600" />
+            Full Standings
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-3 sm:space-y-4">
-            {filteredUsers.map((student) => (
-              <div
-                key={student.uid}
-                className={`flex items-center justify-between p-3 sm:p-4 rounded-lg border transition-colors ${
-                  student.isCurrentUser 
-                    ? 'bg-primary/10 border-primary shadow-sm' 
-                    : 'bg-card hover:bg-muted/50'
-                }`}
-              >
-                <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1">
-                  <div className="flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0">
-                    {getRankIcon(student.rank)}
+        <CardContent className="p-4 sm:p-5">
+          {filteredUsers.length > 0 ? (
+            <div className="divide-y divide-slate-100">
+              {filteredUsers.map((student) => (
+                <div
+                  key={student.uid}
+                  className={`flex items-center justify-between py-3 px-3 rounded-lg transition-colors gap-3 ${
+                    student.isCurrentUser ? "bg-blue-50/70" : "hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-7 flex items-center justify-center shrink-0">
+                      {getRankBadge(student.rank)}
+                    </div>
+                    <Avatar className="h-9 w-9 border border-slate-200 shrink-0">
+                      <AvatarFallback className="bg-slate-900 text-white text-xs font-semibold">
+                        {getAvatarInitials(student)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm text-slate-900 truncate">
+                          {getUserDisplayName(student)}
+                        </span>
+                        {student.isCurrentUser && (
+                          <Badge className="bg-blue-100 text-blue-700 border-0 text-[10px] px-1.5 py-0">
+                            You
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 truncate">
+                        {student.department ? student.department.replace(/-/g, " ") : "Member"} •{" "}
+                        {student.email}
+                      </p>
+                    </div>
                   </div>
-                  <Avatar className="h-8 w-8 sm:h-10 sm:w-10 flex-shrink-0">
-                    <AvatarImage src="" />
-                    <AvatarFallback className="text-xs sm:text-sm bg-primary text-primary-foreground">
-                      {getAvatarInitials(student)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm sm:text-base truncate">
-                        {getUserDisplayName(student)}
-                      </span>
-                      {student.isCurrentUser && (
-                        <Badge variant="secondary" className="text-xs">You</Badge>
-                      )}
-                    </div>
-                    <div className="text-xs sm:text-sm text-muted-foreground truncate">
-                      {student.department || 'No Department'} • {student.email}
-                    </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-bold text-sm sm:text-base text-slate-950 tabular-nums-kpi">
+                      {student.activityPoints.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">pts</p>
                   </div>
                 </div>
-                <div className="text-right flex-shrink-0 ml-2">
-                  <p className="font-bold text-base sm:text-lg">{student.activityPoints.toLocaleString()}</p>
-                  <p className="text-xs sm:text-sm text-muted-foreground">points</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          
-          {filteredUsers.length === 0 && (
-            <div className="text-center py-8">
-              <Search className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-              <p className="text-muted-foreground">No students found matching your search.</p>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8 text-sm text-slate-500">
+              No members matching &ldquo;{searchTerm}&rdquo;.
             </div>
           )}
         </CardContent>

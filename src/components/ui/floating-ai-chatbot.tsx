@@ -25,13 +25,15 @@ export const FloatingAIChatbot: React.FC = () => {
 
   if (!isVisible) {
     return (
-      <div className="fixed bottom-4 right-4 z-50">
+      <div className="fixed bottom-5 right-5 z-40">
         <Button
           onClick={toggleVisibility}
-          className="h-14 w-14 rounded-full bg-primary hover:bg-primary/90 shadow-lg animate-pulse"
+          aria-label="Open AI Assistant"
+          title="AI Club Assistant"
+          className="h-12 w-12 rounded-full bg-slate-950 hover:bg-slate-800 text-white shadow-lg border border-slate-700/60"
           size="icon"
         >
-          <Bot className="h-7 w-7" />
+          <Bot className="h-5 w-5" />
         </Button>
       </div>
     );
@@ -39,22 +41,23 @@ export const FloatingAIChatbot: React.FC = () => {
 
   if (isMinimized) {
     return (
-      <div className="fixed bottom-4 right-4 z-50">
+      <div className="fixed bottom-5 right-5 z-40">
         <Button
           onClick={toggleMinimize}
-          className="h-12 w-12 rounded-full bg-primary hover:bg-primary/90 shadow-lg"
+          aria-label="Expand AI Assistant"
+          className="h-12 w-12 rounded-full bg-slate-950 hover:bg-slate-800 text-white shadow-lg border border-slate-700/60"
           size="icon"
         >
-          <Bot className="h-6 w-6" />
+          <Bot className="h-5 w-5" />
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-96 max-w-[calc(100vw-2rem)]">
-      <div className="bg-background border border-border rounded-lg shadow-2xl">
-        <AIChatbot 
+    <div className="fixed bottom-5 right-5 z-40 w-96 max-w-[calc(100vw-2rem)]">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+        <AIChatbot
           isMinimized={isMinimized}
           onToggleMinimize={toggleMinimize}
           onClose={handleClose}

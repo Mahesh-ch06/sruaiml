@@ -179,14 +179,14 @@ export const NewProfilePage = () => {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="space-y-6">
       {/* Profile Header */}
-      <Card>
+      <Card className="border-slate-200/90 bg-white shadow-xs rounded-2xl">
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-            <Avatar className="h-24 w-24">
+            <Avatar className="h-20 w-20 border border-slate-200">
               <AvatarImage src={profile.profilePictureUrl} />
-              <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
+              <AvatarFallback className="text-xl font-bold bg-slate-950 text-white">
                 {profile.fullName?.split(' ').map((n: string) => n[0]).join('') || 
                  profile.displayName?.split(' ').map((n: string) => n[0]).join('') || 'U'}
               </AvatarFallback>
@@ -194,59 +194,59 @@ export const NewProfilePage = () => {
             
             <div className="flex-1 text-center md:text-left">
               <div className="flex flex-col md:flex-row md:items-center gap-2 mb-2">
-                <h3 className="text-2xl font-bold">
+                <h3 className="text-2xl font-bold text-slate-950">
                   {profile.fullName || profile.displayName || 'Unknown User'}
                 </h3>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center md:justify-start gap-2">
                   {getStatusBadge(profile.status)}
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => setIsEditDialogOpen(true)}
-                    className="ml-2"
+                    className="h-8 border-slate-200 text-slate-700"
                   >
-                    <Edit className="h-4 w-4 mr-2" />
+                    <Edit className="h-3.5 w-3.5 mr-1.5" />
                     Edit Profile
                   </Button>
                 </div>
               </div>
               
-              <div className="space-y-1 text-muted-foreground mb-4">
+              <div className="space-y-1 text-sm text-slate-600 mb-4">
                 <p className="flex items-center justify-center md:justify-start gap-2">
-                  <Mail className="h-4 w-4" />
+                  <Mail className="h-4 w-4 text-slate-400" />
                   {profile.email}
                 </p>
                 {profile.hallTicket && (
-                  <p className="flex items-center justify-center md:justify-start gap-2">
-                    <User className="h-4 w-4" />
+                  <p className="flex items-center justify-center md:justify-start gap-2 font-mono text-xs">
+                    <User className="h-4 w-4 text-slate-400" />
                     Hall Ticket: {profile.hallTicket}
                   </p>
                 )}
                 {profile.phone && (
                   <p className="flex items-center justify-center md:justify-start gap-2">
-                    <Phone className="h-4 w-4" />
+                    <Phone className="h-4 w-4 text-slate-400" />
                     {profile.phone}
                   </p>
                 )}
                 {profile.department && (
                   <p className="flex items-center justify-center md:justify-start gap-2">
-                    <MapPin className="h-4 w-4" />
-                    {formatDepartmentName(profile.department)}{profile.academicYear ? ` - ${profile.academicYear}` : ''}
+                    <MapPin className="h-4 w-4 text-slate-400" />
+                    {formatDepartmentName(profile.department)}{profile.academicYear ? ` • ${profile.academicYear}` : ''}
                   </p>
                 )}
               </div>
 
               <div className="flex flex-wrap gap-2 justify-center md:justify-start">
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <Award className="h-3 w-3" />
-                  {profile.activityPoints} Points
+                <Badge variant="outline" className="flex items-center gap-1 border-slate-200 bg-slate-50 tabular-nums-kpi">
+                  <Award className="h-3 w-3 text-blue-600" />
+                  {profile.activityPoints.toLocaleString()} Points
                 </Badge>
-                <Badge variant="outline" className="flex items-center gap-1">
-                  <Calendar className="h-3 w-3" />
-                  Member since {new Date(profile.createdAt).toLocaleDateString()}
+                <Badge variant="outline" className="flex items-center gap-1 border-slate-200 bg-slate-50">
+                  <Calendar className="h-3 w-3 text-slate-500" />
+                  Joined {new Date(profile.createdAt).toLocaleDateString()}
                 </Badge>
-                <Badge variant="outline">
-                  {profile.role.charAt(0).toUpperCase() + profile.role.slice(1)}
+                <Badge variant="outline" className="capitalize border-slate-200 bg-slate-50">
+                  {profile.role}
                 </Badge>
               </div>
             </div>
@@ -255,42 +255,42 @@ export const NewProfilePage = () => {
       </Card>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Points</CardTitle>
-            <Award className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Points</CardTitle>
+            <Award className="h-4 w-4 text-blue-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{profile.activityPoints}</div>
-            <p className="text-xs text-muted-foreground">
-              Activity points earned
+            <div className="text-2xl font-bold text-slate-950 tabular-nums-kpi">{profile.activityPoints.toLocaleString()}</div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Verified activity points
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Activities</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Activities</CardTitle>
+            <TrendingUp className="h-4 w-4 text-emerald-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activityHistory.length}</div>
-            <p className="text-xs text-muted-foreground">
-              Total activities
+            <div className="text-2xl font-bold text-slate-950 tabular-nums-kpi">{activityHistory.length}</div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Logged transactions
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Account Status</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">Account Status</CardTitle>
+            <Users className="h-4 w-4 text-slate-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold capitalize">{profile.status}</div>
-            <p className="text-xs text-muted-foreground">
-              Current status
+            <div className="text-2xl font-bold text-slate-950 capitalize">{profile.status}</div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Membership standing
             </p>
           </CardContent>
         </Card>

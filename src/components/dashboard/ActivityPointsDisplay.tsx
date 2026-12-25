@@ -4,10 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { 
-  Award, TrendingUp, Gift, ShoppingBag, 
-  Plus, Minus, Clock, Zap, Target
-} from "lucide-react";
+import { Award, Clock, Gift, Minus, Plus, ShoppingBag, Target, Zap } from "lucide-react";
 import { ActivityPoint } from "@/hooks/useEnhancedUserProfile";
 import { formatDistanceToNow } from "date-fns";
 
@@ -17,179 +14,158 @@ interface ActivityPointsDisplayProps {
   onEarnPoints?: (points: number, reason: string) => void;
 }
 
-export const ActivityPointsDisplay = ({ 
-  currentPoints, 
+export const ActivityPointsDisplay = ({
+  currentPoints,
   activityHistory,
-  onEarnPoints 
 }: ActivityPointsDisplayProps) => {
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
 
-  // Calculate weekly progress (mock data for now)
   const weeklyGoal = 100;
-  const weeklyProgress = Math.min((currentPoints % 100), weeklyGoal);
+  const weeklyProgress = Math.min(currentPoints % 100, weeklyGoal);
 
-  // Filter activity history
-  const filteredHistory = activityHistory.filter(activity => {
+  const filteredHistory = activityHistory.filter((activity) => {
     if (selectedFilter === "all") return true;
     return activity.type === selectedFilter;
   });
 
   const getActivityIcon = (type: string) => {
     switch (type) {
-      case 'earned':
-        return <Plus className="h-4 w-4 text-green-500" />;
-      case 'bonus':
-        return <Gift className="h-4 w-4 text-blue-500" />;
-      case 'spent':
-        return <ShoppingBag className="h-4 w-4 text-orange-500" />;
-      case 'penalty':
-        return <Minus className="h-4 w-4 text-red-500" />;
+      case "earned":
+        return <Plus className="h-4 w-4 text-emerald-600" />;
+      case "bonus":
+        return <Gift className="h-4 w-4 text-blue-600" />;
+      case "spent":
+        return <ShoppingBag className="h-4 w-4 text-amber-600" />;
+      case "penalty":
+        return <Minus className="h-4 w-4 text-red-600" />;
       default:
-        return <Zap className="h-4 w-4 text-gray-500" />;
+        return <Zap className="h-4 w-4 text-slate-500" />;
     }
   };
 
   const getActivityColor = (type: string) => {
     switch (type) {
-      case 'earned':
-        return 'text-green-600';
-      case 'bonus':
-        return 'text-blue-600';
-      case 'spent':
-        return 'text-orange-600';
-      case 'penalty':
-        return 'text-red-600';
+      case "earned":
+        return "text-emerald-600";
+      case "bonus":
+        return "text-blue-600";
+      case "spent":
+        return "text-amber-600";
+      case "penalty":
+        return "text-red-600";
       default:
-        return 'text-gray-600';
-    }
-  };
-
-  const getTypeLabel = (type: string) => {
-    switch (type) {
-      case 'earned':
-        return 'Earned';
-      case 'bonus':
-        return 'Bonus';
-      case 'spent':
-        return 'Spent';
-      case 'penalty':
-        return 'Penalty';
-      default:
-        return 'Unknown';
+        return "text-slate-600";
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Points Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Current Points */}
-        <Card className="bg-gradient-to-br from-blue-50 to-indigo-100 border-blue-200">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card className="border-slate-800 bg-slate-950 text-white rounded-2xl shadow-xs">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center justify-between">
+            <CardTitle className="flex items-center justify-between text-base text-white">
               <span className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-blue-600" />
-                Activity Points
+                <Award className="h-5 w-5 text-blue-400" />
+                Activity Points Balance
               </span>
-              <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-                Current
+              <Badge className="bg-blue-600/20 text-blue-300 border border-blue-500/30">
+                Active
               </Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-blue-900 mb-2">
+            <div className="text-3xl sm:text-4xl font-extrabold text-white tabular-nums-kpi mb-1">
               {currentPoints.toLocaleString()}
             </div>
-            <p className="text-sm text-blue-700">
-              Keep earning points by participating in campus activities!
+            <p className="text-xs sm:text-sm text-slate-400">
+              Earn points through workshops, hackathons, and daily check-ins.
             </p>
           </CardContent>
         </Card>
 
-        {/* Weekly Progress */}
-        <Card>
+        <Card className="border-slate-200/90 bg-white rounded-2xl shadow-xs">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5 text-green-600" />
-              Weekly Goal
+            <CardTitle className="flex items-center gap-2 text-base text-slate-950">
+              <Target className="h-5 w-5 text-blue-600" />
+              Weekly Milestone Progress
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Progress</span>
-                <span>{weeklyProgress}/{weeklyGoal} points</span>
-              </div>
-              <Progress value={(weeklyProgress / weeklyGoal) * 100} className="h-2" />
-              <p className="text-xs text-gray-600">
-                {weeklyGoal - weeklyProgress} points until weekly goal
-              </p>
+          <CardContent className="space-y-3">
+            <div className="flex justify-between text-sm">
+              <span className="text-slate-600">Current cycle</span>
+              <span className="font-semibold text-slate-900 tabular-nums-kpi">
+                {weeklyProgress} / {weeklyGoal} pts
+              </span>
             </div>
+            <Progress value={(weeklyProgress / weeklyGoal) * 100} className="h-2" />
+            <p className="text-xs text-slate-500">
+              {weeklyGoal - weeklyProgress} points remaining for your next milestone
+            </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Activity History */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-gray-600" />
-              Activity History
-            </span>
-            <div className="flex gap-2">
-              {['all', 'earned', 'bonus', 'spent', 'penalty'].map((filter) => (
+      <Card className="border-slate-200/90 bg-white rounded-2xl shadow-xs">
+        <CardHeader className="border-b border-slate-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-950">
+              <Clock className="h-4 w-4 text-blue-600" />
+              Transaction Ledger
+            </CardTitle>
+            <div className="flex flex-wrap gap-1.5">
+              {["all", "earned", "bonus", "spent", "penalty"].map((filter) => (
                 <Button
                   key={filter}
                   variant={selectedFilter === filter ? "default" : "outline"}
                   size="sm"
                   onClick={() => setSelectedFilter(filter)}
-                  className="capitalize"
+                  className="capitalize h-8 text-xs"
                 >
                   {filter}
                 </Button>
               ))}
             </div>
-          </CardTitle>
+          </div>
         </CardHeader>
-        <CardContent>
-          <ScrollArea className="h-80">
+        <CardContent className="p-5">
+          <ScrollArea className="h-80 pr-2">
             {filteredHistory.length === 0 ? (
-              <div className="text-center py-8 text-gray-500">
-                <Award className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                <p>No activity history found.</p>
-                <p className="text-sm">Start earning points by participating in activities!</p>
+              <div className="text-center py-12 text-slate-500">
+                <Award className="h-10 w-10 mx-auto mb-3 text-slate-300" />
+                <p className="text-sm font-medium text-slate-700">No activity history found</p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Participate in workshops or daily actions to log activity.
+                </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-slate-100">
                 {filteredHistory.map((activity) => (
                   <div
                     key={activity.id}
-                    className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50"
+                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0 gap-3"
                   >
-                    <div className="flex items-center gap-3">
-                      {getActivityIcon(activity.type)}
-                      <div>
-                        <div className="font-medium">{activity.reason}</div>
-                        <div className="text-sm text-gray-500">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0">
+                        {getActivityIcon(activity.type)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-slate-900 truncate">{activity.reason}</div>
+                        <div className="text-xs text-slate-500">
                           {formatDistanceToNow(new Date(activity.createdAt), { addSuffix: true })}
                           {activity.createdBy && (
-                            <span className="ml-2 text-blue-600">• by admin</span>
+                            <span className="ml-2 text-blue-600 font-medium">• Admin</span>
                           )}
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className={`${getActivityColor(activity.type)} border-current`}
-                      >
-                        {getTypeLabel(activity.type)}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <Badge variant="outline" className="capitalize text-[11px] border-slate-200 text-slate-600">
+                        {activity.type}
                       </Badge>
-                      <div className={`font-bold ${getActivityColor(activity.type)}`}>
-                        {activity.type === 'spent' || activity.type === 'penalty' ? '-' : '+'}
-                        {activity.points}
-                      </div>
+                      <span className={`font-bold text-sm tabular-nums-kpi ${getActivityColor(activity.type)}`}>
+                        {activity.type === "spent" || activity.type === "penalty" ? "-" : "+"}
+                        {activity.points.toLocaleString()}
+                      </span>
                     </div>
                   </div>
                 ))}

@@ -7,23 +7,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { localStore } from "@/lib/local-store";
-import { 
-  Mail, 
-  Phone, 
-  MapPin, 
-  Send, 
-  Loader2, 
-  ArrowLeft, 
-  Clock, 
-  MessageCircle, 
-  Users, 
+import {
+  ArrowLeft,
   BookOpen,
-  Zap,
-  Heart,
+  CheckCircle2,
+  Clock,
   Globe,
-  CheckCircle
+  Heart,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  Users,
+  Zap,
 } from "lucide-react";
 
 const Contact = () => {
@@ -34,13 +33,12 @@ const Contact = () => {
     subject: "",
     message: "",
   });
-  const { toast } = useToast();
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: value
+      [name]: value,
     }));
   };
 
@@ -56,10 +54,7 @@ const Contact = () => {
         message: formData.message,
       });
 
-      toast({
-        title: "Message saved locally!",
-        description: "Thank you for contacting us. Your message was recorded locally.",
-      });
+      toast.success("Message recorded locally! Thank you for reaching out.");
       setFormData({
         name: "",
         email: "",
@@ -67,182 +62,208 @@ const Contact = () => {
         message: "",
       });
     } catch {
-      toast({
-        title: "Error sending message",
-        description: "Please try again.",
-        variant: "destructive",
-      });
+      toast.error("Failed to save message. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-      {/* Navigation Header */}
-      <div className="bg-white/80 backdrop-blur-md border-b sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link 
-              to="/" 
-              className="flex items-center space-x-2 text-slate-600 hover:text-blue-600 transition-colors group"
-            >
-              <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
-              <span className="font-medium">Back to Home</span>
-            </Link>
-            <Badge variant="secondary" className="bg-blue-100 text-blue-700">
-              Contact Us
-            </Badge>
-          </div>
-        </div>
-      </div>
+  const stats = [
+    { icon: Users, label: "Active Members", value: "500+" },
+    { icon: BookOpen, label: "Workshops Held", value: "25+" },
+    { icon: Zap, label: "Projects Built", value: "15+" },
+    { icon: Heart, label: "Response Time", value: "< 24 hrs" },
+  ];
 
-      <div className="container mx-auto px-4 py-16">
-        {/* Hero Section */}
-        <div className="text-center mb-16">
-          <div className="inline-flex items-center space-x-2 bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
-            <MessageCircle className="h-4 w-4" />
-            <span>Get in Touch</span>
-          </div>
-          <h1 className="text-5xl font-bold text-slate-900 mb-6 leading-tight">
-            Let's Start a 
-            <span className="text-blue-600"> Conversation</span>
+  const faqs = [
+    {
+      question: "How can I join SRU × AIML Club?",
+      answer: "Create an account on the student portal and register for upcoming club events and workshops.",
+    },
+    {
+      question: "What kind of events do you organize?",
+      answer: "We run hands-on workshops, paper discussions, coding sprints, 24-hour hackathons, and speaker sessions.",
+    },
+    {
+      question: "Can I contribute to projects?",
+      answer: "Yes—students at any level can join project tracks, submit PRs, and earn verified activity points.",
+    },
+    {
+      question: "How do I stay updated?",
+      answer: "Sign in to your student dashboard for live club notifications and upcoming event schedules.",
+    },
+    {
+      question: "Are there any membership fees?",
+      answer: "Membership is completely free for all SR University students.",
+    },
+    {
+      question: "What skill level do I need?",
+      answer: "All levels are welcome, from first-year beginners to experienced builders.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Header */}
+      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950 transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Home</span>
+          </Link>
+          <Badge variant="outline" className="border-slate-200 text-slate-700 bg-slate-50">
+            Contact &amp; Support
+          </Badge>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        {/* Hero */}
+        <div className="max-w-2xl mb-12">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600 mb-2">
+            Get in Touch
+          </p>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-950 mb-4 leading-tight">
+            Let&apos;s Start a Conversation
           </h1>
-          <p className="text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            Connect with the SRUAIML community. Whether you have questions, ideas, or want to collaborate, 
-            we're here to help you on your AI and Machine Learning journey.
+          <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+            Have questions about club membership, sponsorships, workshops, or project tracks? Reach out to the SRU × AIML team directly.
           </p>
         </div>
 
-        {/* Stats Section */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-16">
-          {[
-            { icon: Users, label: "Active Members", value: "500+", color: "blue" },
-            { icon: BookOpen, label: "Workshops Held", value: "25+", color: "green" },
-            { icon: Zap, label: "Projects", value: "15+", color: "purple" },
-            { icon: Heart, label: "Response Time", value: "< 24hrs", color: "red" }
-          ].map((stat, index) => (
-            <Card key={index} className="text-center border-0 bg-white/60 backdrop-blur-sm hover:bg-white/80 transition-all duration-300">
-              <CardContent className="p-6">
-                <div className={`inline-flex p-3 rounded-full bg-${stat.color}-100 mb-3`}>
-                  <stat.icon className={`h-6 w-6 text-${stat.color}-600`} />
-                </div>
-                <div className="text-2xl font-bold text-slate-900">{stat.value}</div>
-                <div className="text-sm text-slate-600">{stat.label}</div>
-              </CardContent>
-            </Card>
-          ))}
+        {/* Stats */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+          {stats.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <Card key={stat.label} className="border-slate-200/90 bg-white shadow-xs rounded-xl">
+                <CardContent className="p-5 flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+                    <Icon className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-slate-950 tabular-nums-kpi">{stat.value}</div>
+                    <div className="text-xs text-slate-500">{stat.label}</div>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Contact Information */}
-          <div className="lg:col-span-1 space-y-6">
-            <Card className="border-0 bg-white/60 backdrop-blur-sm">
+        {/* Contact Info + Form */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-5 space-y-6">
+            <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
               <CardHeader>
-                <CardTitle className="text-2xl flex items-center space-x-2">
-                  <Globe className="h-6 w-6 text-blue-600" />
-                  <span>Contact Information</span>
+                <CardTitle className="text-xl flex items-center gap-2 text-slate-950">
+                  <Globe className="h-5 w-5 text-blue-600" />
+                  Contact Information
                 </CardTitle>
                 <CardDescription>
-                  Multiple ways to reach the SRUAIML team
+                  Direct channels to reach club organizers
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="flex items-start space-x-4 p-4 rounded-lg bg-blue-50 border border-blue-200">
-                  <div className="bg-blue-500 p-3 rounded-lg">
-                    <Mail className="h-6 w-6 text-white" />
+              <CardContent className="space-y-4">
+                <div className="flex items-start gap-3.5 p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+                    <Mail className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-slate-900">Email</h3>
-                    <p className="text-slate-600">aiml.club@sru.edu.in</p>
-                    <p className="text-xs text-slate-500 mt-1">Primary contact method</p>
+                    <h3 className="text-sm font-semibold text-slate-900">Email</h3>
+                    <p className="text-sm text-slate-700 font-medium">aiml.club@sru.edu.in</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Primary inbox</p>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-4 p-4 rounded-lg bg-green-50 border border-green-200">
-                  <div className="bg-green-500 p-3 rounded-lg">
-                    <Phone className="h-6 w-6 text-white" />
+                <div className="flex items-start gap-3.5 p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <Phone className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-slate-900">Phone</h3>
-                    <p className="text-slate-600">+91 7013295712</p>
-                    <p className="text-xs text-slate-500 mt-1">Available during office hours</p>
+                    <h3 className="text-sm font-semibold text-slate-900">Phone</h3>
+                    <p className="text-sm text-slate-700 font-medium">+91 7013295712</p>
+                    <p className="text-xs text-slate-500 mt-0.5">During campus hours</p>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-4 p-4 rounded-lg bg-purple-50 border border-purple-200">
-                  <div className="bg-purple-500 p-3 rounded-lg">
-                    <MapPin className="h-6 w-6 text-white" />
+                <div className="flex items-start gap-3.5 p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div className="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                    <MapPin className="h-4 w-4" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-slate-900">Address</h3>
-                    <p className="text-slate-600">
-                      SR University<br />
-                      Warangal, Telangana<br />
-                      India - 506371
+                    <h3 className="text-sm font-semibold text-slate-900">Campus Location</h3>
+                    <p className="text-sm text-slate-600">
+                      SR University, Warangal, Telangana 506371
                     </p>
                   </div>
                 </div>
 
                 <Separator />
 
-                <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-                  <div className="flex items-center space-x-2 mb-3">
-                    <Clock className="h-5 w-5 text-slate-600" />
-                    <h3 className="font-semibold text-slate-900">Office Hours</h3>
+                <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
+                  <div className="flex items-center gap-2 mb-2.5">
+                    <Clock className="h-4 w-4 text-slate-600" />
+                    <h3 className="text-sm font-semibold text-slate-900">Office Hours</h3>
                   </div>
-                  <div className="space-y-2 text-sm">
+                  <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-600">Monday - Friday</span>
-                      <span className="font-medium text-slate-900">9:00 AM - 6:00 PM</span>
+                      <span className="text-slate-600">Monday – Friday</span>
+                      <span className="font-medium text-slate-900">9:00 AM – 6:00 PM</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-600">Saturday</span>
-                      <span className="font-medium text-slate-900">10:00 AM - 4:00 PM</span>
+                      <span className="font-medium text-slate-900">10:00 AM – 4:00 PM</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-600">Sunday</span>
-                      <span className="font-medium text-red-600">Closed</span>
+                      <span className="font-medium text-slate-500">Closed</span>
                     </div>
                   </div>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Quick Actions */}
-            <Card className="border-0 bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-3">Quick Actions</h3>
-                <div className="space-y-3">
-                  <Button variant="secondary" className="w-full justify-start bg-white/20 hover:bg-white/30 text-white border-white/30">
-                    <Users className="h-4 w-4 mr-2" />
-                    Join Our Community
+            <Card className="border-slate-800 bg-slate-950 text-white rounded-xl">
+              <CardContent className="p-6 space-y-3">
+                <h3 className="font-semibold text-base text-white">Quick Links</h3>
+                <div className="space-y-2.5">
+                  <Button asChild variant="secondary" className="w-full justify-start bg-slate-800 hover:bg-slate-700 text-white border-0">
+                    <Link to="/signup">
+                      <Users className="h-4 w-4 mr-2 text-blue-400" />
+                      Join Our Community
+                    </Link>
                   </Button>
-                  <Button variant="secondary" className="w-full justify-start bg-white/20 hover:bg-white/30 text-white border-white/30">
-                    <BookOpen className="h-4 w-4 mr-2" />
-                    View Events
+                  <Button asChild variant="secondary" className="w-full justify-start bg-slate-800 hover:bg-slate-700 text-white border-0">
+                    <Link to="/hackathons">
+                      <BookOpen className="h-4 w-4 mr-2 text-blue-400" />
+                      Explore Hackathons
+                    </Link>
                   </Button>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Contact Form */}
-          <div className="lg:col-span-2">
-            <Card className="border-0 bg-white/60 backdrop-blur-sm">
+          {/* Form */}
+          <div className="lg:col-span-7">
+            <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
               <CardHeader>
-                <CardTitle className="text-2xl flex items-center space-x-2">
-                  <Send className="h-6 w-6 text-blue-600" />
-                  <span>Send us a Message</span>
+                <CardTitle className="text-xl flex items-center gap-2 text-slate-950">
+                  <Send className="h-5 w-5 text-blue-600" />
+                  Send us a Message
                 </CardTitle>
                 <CardDescription>
-                  Fill out the form below and we'll get back to you within 24 hours
+                  Submit your inquiry and our coordinators will follow up promptly.
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
                       <Label htmlFor="name" className="text-sm font-medium text-slate-700">
                         Full Name *
                       </Label>
@@ -254,10 +275,10 @@ const Contact = () => {
                         value={formData.name}
                         onChange={handleInputChange}
                         required
-                        className="w-full bg-white/80 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                        className="h-10 bg-white border-slate-200"
                       />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="email" className="text-sm font-medium text-slate-700">
                         Email Address *
                       </Label>
@@ -265,16 +286,16 @@ const Contact = () => {
                         id="email"
                         name="email"
                         type="email"
-                        placeholder="your.email@example.com"
+                        placeholder="name@campus.edu"
                         value={formData.email}
                         onChange={handleInputChange}
                         required
-                        className="w-full bg-white/80 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                        className="h-10 bg-white border-slate-200"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="subject" className="text-sm font-medium text-slate-700">
                       Subject *
                     </Label>
@@ -286,130 +307,99 @@ const Contact = () => {
                       value={formData.subject}
                       onChange={handleInputChange}
                       required
-                      className="w-full bg-white/80 border-slate-200 focus:border-blue-500 focus:ring-blue-500"
+                      className="h-10 bg-white border-slate-200"
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="message" className="text-sm font-medium text-slate-700">
                       Message *
                     </Label>
                     <Textarea
                       id="message"
                       name="message"
-                      placeholder="Tell us more about your inquiry..."
+                      placeholder="Write your message..."
                       value={formData.message}
                       onChange={handleInputChange}
                       required
-                      className="w-full min-h-[140px] bg-white/80 border-slate-200 focus:border-blue-500 focus:ring-blue-500 resize-none"
+                      className="min-h-[150px] bg-white border-slate-200 resize-none"
                     />
                   </div>
 
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white py-3 text-lg font-medium shadow-lg hover:shadow-xl transition-all duration-300"
+                    className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Sending Message...
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Saving Message...
                       </>
                     ) : (
                       <>
-                        <Send className="mr-2 h-5 w-5" />
+                        <Send className="mr-2 h-4 w-4" />
                         Send Message
                       </>
                     )}
                   </Button>
-
-                  <p className="text-xs text-slate-500 text-center">
-                    By submitting this form, you agree to our privacy policy and terms of service.
-                  </p>
                 </form>
               </CardContent>
             </Card>
           </div>
         </div>
 
-        {/* FAQ Section */}
-        <div className="mt-20">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4">Frequently Asked Questions</h2>
-            <p className="text-slate-600 max-w-2xl mx-auto">
-              Find answers to common questions about SRUAIML
+        {/* FAQ */}
+        <section className="mt-16">
+          <div className="mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 mb-2">
+              Frequently Asked Questions
+            </h2>
+            <p className="text-slate-600 text-sm sm:text-base">
+              Quick answers about membership, events, and campus projects.
             </p>
           </div>
-          
-          <Card className="border-0 bg-white/60 backdrop-blur-sm">
-            <CardContent className="p-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {[
-                  {
-                    question: "How can I join SRUAIML?",
-                    answer: "You can register through our platform and participate in our events and activities. Check our dashboard for upcoming events and workshops."
-                  },
-                  {
-                    question: "What kind of events do you organize?",
-                    answer: "We organize workshops, seminars, coding competitions, hackathons, research presentations, and industry talks related to AI and Machine Learning."
-                  },
-                  {
-                    question: "Can I contribute to projects?",
-                    answer: "Absolutely! We welcome contributions from students and researchers. Contact us to learn about ongoing projects and collaboration opportunities."
-                  },
-                  {
-                    question: "How do I stay updated?",
-                    answer: "Register on our platform to receive notifications about events, workshops, and important announcements. Follow our social media for regular updates."
-                  },
-                  {
-                    question: "Are there any membership fees?",
-                    answer: "No, SRUAIML membership is completely free for all SR University students. We believe in making AI/ML education accessible to everyone."
-                  },
-                  {
-                    question: "What skill level do I need?",
-                    answer: "We welcome all skill levels! From beginners to advanced practitioners, we have programs and events tailored for everyone's learning journey."
-                  }
-                ].map((faq, index) => (
-                  <div key={index} className="space-y-3">
-                    <div className="flex items-start space-x-3">
-                      <CheckCircle className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-                      <div>
-                        <h3 className="font-semibold text-slate-900 mb-2">{faq.question}</h3>
-                        <p className="text-slate-600 leading-relaxed">{faq.answer}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
-        {/* Call to Action */}
-        <div className="mt-16 text-center">
-          <Card className="border-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
-            <CardContent className="p-12">
-              <h2 className="text-3xl font-bold mb-4">Ready to Join Our Community?</h2>
-              <p className="text-blue-100 mb-8 max-w-2xl mx-auto">
-                Become part of the leading AI/ML community at SR University. 
-                Connect, learn, and innovate with like-minded individuals.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link to="/signup">
-                  <Button size="lg" variant="secondary" className="bg-white text-blue-600 hover:bg-blue-50">
-                    Join SRUAIML
-                  </Button>
-                </Link>
-                <Link to="/dashboard">
-                  <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
-                    Explore Dashboard
-                  </Button>
-                </Link>
-              </div>
+          <Card className="border-slate-200/90 bg-white shadow-xs rounded-xl">
+            <CardContent className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+              {faqs.map((faq) => (
+                <div key={faq.question} className="flex items-start gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-blue-600 mt-0.5 shrink-0" />
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-1">{faq.question}</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{faq.answer}</p>
+                  </div>
+                </div>
+              ))}
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </section>
+
+        {/* Bottom CTA */}
+        <Card className="mt-12 border-slate-800 bg-slate-950 text-white rounded-2xl">
+          <CardContent className="p-8 sm:p-12 text-center">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3">
+              Ready to Join Our Community?
+            </h2>
+            <p className="text-slate-300 text-sm sm:text-base mb-6 max-w-xl mx-auto">
+              Create your student portal account to connect with peers and access club workshops.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Button asChild size="lg" className="bg-blue-600 hover:bg-blue-500 text-white">
+                <Link to="/signup">Join SRU × AIML</Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-slate-700 bg-transparent text-white hover:bg-slate-800 hover:text-white"
+              >
+                <Link to="/dashboard">Explore Dashboard</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
     </div>
   );
 };
