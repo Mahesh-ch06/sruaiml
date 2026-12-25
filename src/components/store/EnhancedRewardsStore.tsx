@@ -21,7 +21,6 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useFirebaseAuth";
 import { useEnhancedUserProfile } from "@/hooks/useEnhancedUserProfile";
-import { localStore, LOCAL_EVENTS } from "@/lib/local-store";
 
 interface Reward {
   id: string;
@@ -82,7 +81,10 @@ export const EnhancedRewardsStore = ({ onBackToDashboard }: EnhancedRewardsStore
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
   const [selectedReward, setSelectedReward] = useState<Reward | null>(null);
   const [loading, setLoading] = useState(false);
-  const [stockCounts, setStockCounts] = useState<{[key: string]: number}>(() => localStore.getStockCounts());
+  const [stockCounts, setStockCounts] = useState<{[key: string]: number}>({
+    'amazon-gift-001': 2,
+    'laptop-bag-001': 2
+  });
   
   // Filters and search
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -174,12 +176,6 @@ export const EnhancedRewardsStore = ({ onBackToDashboard }: EnhancedRewardsStore
   useEffect(() => {
     loadRedemptions();
     loadFavorites();
-    const syncRedemptions = () => {
-      loadRedemptions();
-      setStockCounts(localStore.getStockCounts());
-    };
-    window.addEventListener(LOCAL_EVENTS.redemptions, syncRedemptions);
-    return () => window.removeEventListener(LOCAL_EVENTS.redemptions, syncRedemptions);
   }, [currentUser]);
 
   // Load favorites from localStorage
@@ -246,11 +242,23 @@ export const EnhancedRewardsStore = ({ onBackToDashboard }: EnhancedRewardsStore
 
   const loadRedemptions = async () => {
     if (!currentUser?.uid) return;
-    const allRedemptions = localStore.getRedemptions();
-    const userRedemptions = allRedemptions.filter(
-      (redemption) => redemption.userId === currentUser.uid
-    );
-    setRedemptions(userRedemptions);
+    
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions`);
+      if (response.ok) {
+        const data = await response.json();
+        const allRedemptions = data.redemptions || data || [];
+        const userRedemptions = allRedemptions.filter((redemption: RedemptionRequest) => 
+          redemption.userId === currentUser.uid
+        );
+        setRedemptions(userRedemptions);
+      } else {
+        setRedemptions([]);
+      }
+    } catch {
+      setRedemptions([]);
+    }
   };
 
   const handleRedeemClick = (reward: Reward) => {
@@ -285,35 +293,54 @@ export const EnhancedRewardsStore = ({ onBackToDashboard }: EnhancedRewardsStore
 
     try {
       setLoading(true);
-
-      localStore.createRedemption({
+      
+      const redemptionData = {
         userId: currentUser.uid,
         userName: profile?.fullName || currentUser.displayName || "",
         userEmail: currentUser.email || "",
         rewardId: selectedReward.id,
         rewardName: selectedReward.name,
         pointsCost: selectedReward.pointsCost,
-        deliveryAddress:
-          selectedReward.category === "Gift Cards"
-            ? `Email delivery to: ${currentUser.email}`
-            : redemptionForm.deliveryAddress,
+        deliveryAddress: selectedReward.category === "Gift Cards" 
+          ? `Email delivery to: ${currentUser.email}` 
+          : redemptionForm.deliveryAddress,
         phoneNumber: redemptionForm.phoneNumber,
-        notes:
-          selectedReward.category === "Gift Cards"
-            ? `Gift card will be delivered via email. ${redemptionForm.notes}`
-            : redemptionForm.notes,
-        isLimited: selectedReward.isLimited,
+        notes: selectedReward.category === "Gift Cards" 
+          ? `Gift card will be delivered via email. ${redemptionForm.notes}` 
+          : redemptionForm.notes
+      };
+
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
+      const response = await fetch(`${apiUrl}/api/redemptions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(redemptionData),
       });
 
-      await loadRedemptions();
-      setStockCounts(localStore.getStockCounts());
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to create redemption');
+      }
+
+      const newRedemption = await response.json();
+      setRedemptions(prev => [newRedemption, ...prev]);
+
+      if (selectedReward.isLimited) {
+        setStockCounts(prev => ({
+          ...prev,
+          [selectedReward.id]: Math.max(0, prev[selectedReward.id] - 1)
+        }));
+      }
+
       await refreshProfile();
 
       setIsRedeemDialogOpen(false);
       setRedemptionForm({ deliveryAddress: "", phoneNumber: "", notes: "", alternatePhone: "", preferredDeliveryTime: "" });
       setSelectedReward(null);
 
-      toast.success(`Successfully redeemed ${selectedReward.name}! Your order will be processed locally.`);
+      toast.success(`Successfully redeemed ${selectedReward.name}! Your order will be processed within 24 hours.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to process redemption. Please try again.");
     } finally {
@@ -979,47 +1006,6 @@ export const EnhancedRewardsStore = ({ onBackToDashboard }: EnhancedRewardsStore
                               )}
                             </div>
                           )}
-
-                          {['pending', 'processing', 'shipped'].includes(redemption.status) &&
-                            redemption.rewardId !== 'amazon-gift-001' &&
-                            !redemption.rewardName.toLowerCase().includes('amazon') && (
-                              <div className="pt-4 border-t flex justify-end">
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  className="text-orange-600 border-orange-200 hover:bg-orange-50"
-                                  onClick={() => {
-                                    const reason = window.prompt(
-                                      `Request a refund for ${redemption.rewardName}? Please enter a reason:`,
-                                      ''
-                                    );
-                                    if (!reason || !reason.trim()) return;
-                                    try {
-                                      const id = redemption._id || redemption.id;
-                                      if (!id || !currentUser?.uid) return;
-                                      const updated = localStore.requestRefund(
-                                        id,
-                                        currentUser.uid,
-                                        reason.trim()
-                                      );
-                                      setRedemptions((prev) =>
-                                        prev.map((r) =>
-                                          (r._id || r.id) === id ? updated : r
-                                        )
-                                      );
-                                      toast.success('Refund request submitted! Review it in Admin Panel.');
-                                    } catch (err) {
-                                      toast.error(
-                                        err instanceof Error ? err.message : 'Failed to request refund'
-                                      );
-                                    }
-                                  }}
-                                >
-                                  <RotateCcw className="h-4 w-4 mr-2" />
-                                  Request Refund
-                                </Button>
-                              </div>
-                            )}
                         </div>
                       </CardContent>
                     </Card>

@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { localStore } from "@/lib/local-store";
 import {
   ArrowLeft,
   BookOpen,
@@ -47,22 +46,37 @@ const Contact = () => {
     setIsSubmitting(true);
 
     try {
-      localStore.submitContactMessage({
-        name: formData.name,
-        email: formData.email,
-        subject: formData.subject,
-        message: formData.message,
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          access_key: "f01743b9-867e-4fb9-a16e-206b3bf69f10",
+          name: formData.name,
+          email: formData.email,
+          subject: formData.subject,
+          message: formData.message,
+          from_name: "SRUAIML Contact Form",
+        }),
       });
 
-      toast.success("Message recorded locally! Thank you for reaching out.");
-      setFormData({
-        name: "",
-        email: "",
-        subject: "",
-        message: "",
-      });
+      const result = await response.json();
+
+      if (result.success) {
+        toast.success("Message sent! Thank you for contacting us. We'll get back to you soon.");
+        setFormData({
+          name: "",
+          email: "",
+          subject: "",
+          message: "",
+        });
+      } else {
+        throw new Error("Failed to send message");
+      }
     } catch {
-      toast.error("Failed to save message. Please try again.");
+      toast.error("Error sending message. Please try again later or contact us directly.");
     } finally {
       setIsSubmitting(false);
     }

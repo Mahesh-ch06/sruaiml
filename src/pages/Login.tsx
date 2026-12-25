@@ -349,47 +349,6 @@ const Login = () => {
                 <span>Continue with Google</span>
               </Button>
 
-              {/* Demo Accounts Quick-Fill */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700">Local Demo Accounts</span>
-                  <span className="text-[11px] text-slate-500">One-click fill</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-xs bg-white border-slate-200 hover:bg-slate-100 text-slate-700"
-                    onClick={() => {
-                      setEmail("demo@campus.edu");
-                      setPassword("demo123");
-                      setError("");
-                    }}
-                  >
-                    Fill Student Demo
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 text-xs bg-white border-slate-200 hover:bg-slate-100 text-slate-700"
-                    onClick={() => {
-                      setEmail("maheshch1094@gmail.com");
-                      setPassword("admin123");
-                      setError("");
-                    }}
-                  >
-                    Fill Admin Demo
-                  </Button>
-                </div>
-                <p className="text-[11px] font-mono text-slate-500 leading-relaxed">
-                  Student: demo@campus.edu / demo123
-                  <br />
-                  Admin: maheshch1094@gmail.com / admin123
-                </p>
-              </div>
-
               <p className="text-center text-sm text-slate-600">
                 Don&apos;t have an account?{" "}
                 <Link to="/signup" className="text-blue-600 hover:text-blue-700 hover:underline font-semibold">

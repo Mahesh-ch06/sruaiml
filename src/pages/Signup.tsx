@@ -97,8 +97,8 @@ const Signup = () => {
       localStorage.setItem("pending_signup_data", JSON.stringify(signupData));
       await signup(formData.email, formData.password, formData.fullName);
 
-      toast.success("Account created! Welcome to your dashboard.");
-      navigate("/dashboard");
+      toast.success("Account created! Please check your email for verification.");
+      navigate("/verify-email");
     } catch (err: unknown) {
       localStorage.removeItem("pending_signup_data");
       setError(err instanceof Error ? err.message : "Failed to create account");
@@ -167,7 +167,7 @@ const Signup = () => {
         </div>
 
         <p className="text-xs text-slate-500">
-          100% local mode enabled — instant signup with no verification delay.
+          Verified SRU × AIML student portal powered by Firebase &amp; MongoDB.
         </p>
       </div>
 

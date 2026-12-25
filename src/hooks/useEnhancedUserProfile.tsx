@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from './useFirebaseAuth';
 import { toast } from 'sonner';
 import { MongoProfileService, UserProfileType, ActivityPointType } from '../services/profileService';
-import { LOCAL_EVENTS } from '@/lib/local-store';
 
-export type UserProfile = UserProfileType;
-export type ActivityPoint = ActivityPointType;
+export interface UserProfile extends UserProfileType {}
+export interface ActivityPoint extends ActivityPointType {}
 
 export const useEnhancedUserProfile = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -13,29 +12,15 @@ export const useEnhancedUserProfile = () => {
   const [activityHistory, setActivityHistory] = useState<ActivityPoint[]>([]);
   const { currentUser } = useAuth();
 
-  const refreshProfile = useCallback(async () => {
-    if (!currentUser) return;
-    try {
-      const freshProfile = await MongoProfileService.getProfile(currentUser.uid);
-      if (freshProfile) {
-        setProfile(freshProfile);
-      }
-      const freshHistory = await MongoProfileService.getUserActivityHistory(currentUser.uid);
-      setActivityHistory(freshHistory);
-    } catch {
-      // ignore
-    }
-  }, [currentUser]);
-
   useEffect(() => {
     const loadProfile = async () => {
       if (!currentUser) {
         setProfile(null);
-        setActivityHistory([]);
         setLoading(false);
         return;
       }
 
+      // Only proceed if email is verified
       if (!currentUser.emailVerified) {
         setProfile(null);
         setLoading(false);
@@ -44,23 +29,23 @@ export const useEnhancedUserProfile = () => {
 
       try {
         let userProfile = await MongoProfileService.getProfile(currentUser.uid);
-
+        
         if (!userProfile) {
+          // Check for pending signup data
           const pendingData = localStorage.getItem('pending_signup_data');
           let additionalData = null;
-
+          
           if (pendingData) {
             try {
               additionalData = JSON.parse(pendingData);
-              localStorage.removeItem('pending_signup_data');
-            } catch {
+              localStorage.removeItem('pending_signup_data'); // Clean up
+            } catch (error) {
               // Handle parsing error silently
             }
           }
-
-          const isGoogleAuth = currentUser.providerData.some(
-            (provider) => provider.providerId === 'google.com'
-          );
+          
+          // Create new profile for first-time user
+          const isGoogleAuth = currentUser.providerData.some(provider => provider.providerId === 'google.com');
           userProfile = await MongoProfileService.createProfile(
             currentUser.uid,
             currentUser.email || '',
@@ -68,40 +53,43 @@ export const useEnhancedUserProfile = () => {
             isGoogleAuth,
             additionalData
           );
-
+          
+          // Show appropriate welcome message based on profile completeness
           if (userProfile.isProfileComplete) {
             toast.success('Welcome! Your account has been created with complete profile and 150 activity points!');
           } else {
             toast.success('Welcome! Complete your profile to start earning activity points!');
           }
         } else {
+          // Update last login and ensure first-time login is marked false if profile is complete
           const updates: Partial<UserProfile> = {
-            lastLoginAt: new Date().toISOString(),
+            lastLoginAt: new Date().toISOString()
           };
-
+          
+          // If profile is complete but still marked as first time login, fix it
           if (userProfile.isProfileComplete && userProfile.isFirstTimeLogin) {
             updates.isFirstTimeLogin = false;
           }
-
+          
+          // Check and update admin role if needed (only if role is currently 'student')
           if (userProfile.role !== 'admin') {
-            const isAdmin = await MongoProfileService.checkAndUpdateAdminRole(
-              currentUser.uid,
-              currentUser.email || ''
-            );
+            const isAdmin = await MongoProfileService.checkAndUpdateAdminRole(currentUser.uid, currentUser.email || '');
             if (isAdmin) {
               updates.role = 'admin';
               toast.success('🔑 Admin privileges activated!');
             }
           }
-
+          
           userProfile = await MongoProfileService.updateProfile(currentUser.uid, updates);
         }
 
         setProfile(userProfile);
 
+        // Load activity history
         const history = await MongoProfileService.getUserActivityHistory(currentUser.uid);
         setActivityHistory(history);
-      } catch {
+
+      } catch (error) {
         toast.error('Failed to load profile');
       } finally {
         setLoading(false);
@@ -110,18 +98,6 @@ export const useEnhancedUserProfile = () => {
 
     loadProfile();
   }, [currentUser]);
-
-  useEffect(() => {
-    const handleSync = () => {
-      refreshProfile();
-    };
-    window.addEventListener(LOCAL_EVENTS.profile, handleSync);
-    window.addEventListener('storage', handleSync);
-    return () => {
-      window.removeEventListener(LOCAL_EVENTS.profile, handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
-  }, [refreshProfile]);
 
   const completeProfile = async (profileData: {
     fullName: string;
@@ -152,10 +128,9 @@ export const useEnhancedUserProfile = () => {
       }
       
       return updatedProfile;
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : '';
-      if (msg.includes('Hall ticket')) {
-        toast.error(msg);
+    } catch (error: any) {
+      if (error.message?.includes('Hall ticket')) {
+        toast.error(error.message);
       } else {
         toast.error('Failed to complete profile');
       }
@@ -179,10 +154,9 @@ export const useEnhancedUserProfile = () => {
       setProfile(updatedProfile);
       toast.success('Profile updated successfully!');
       return updatedProfile;
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : '';
-      if (msg.includes('Hall ticket')) {
-        toast.error(msg);
+    } catch (error: any) {
+      if (error.message?.includes('Hall ticket')) {
+        toast.error(error.message);
       } else {
         toast.error('Failed to update profile');
       }
@@ -264,18 +238,18 @@ export const useEnhancedUserProfile = () => {
       setActivityHistory(updatedHistory);
 
       return true;
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : '';
-      // Handle specific errors with better messages
-      if (msg.includes('Already claimed today')) {
+    } catch (error: any) {
+      
+      // Handle specific server errors with better messages
+      if (error.message?.includes('Already claimed today')) {
         toast.error('You have already claimed this reward today! Come back tomorrow. 🌅');
-      } else if (msg.includes('One-time reward already claimed')) {
+      } else if (error.message?.includes('One-time reward already claimed')) {
         toast.error('You have already claimed this one-time reward! 🏆');
-      } else if (msg.includes('Invalid claim type')) {
+      } else if (error.message?.includes('Invalid claim type')) {
         toast.error('Invalid reward type. Please refresh and try again.');
-      } else if (msg.includes('Duplicate claim detected')) {
+      } else if (error.message?.includes('Duplicate claim detected')) {
         toast.error('This reward has already been claimed recently.');
-      } else if (msg.includes('Rate limit')) {
+      } else if (error.message?.includes('Rate limit')) {
         toast.error('Please wait before claiming another reward.');
       } else {
         toast.error('Failed to add activity points. Please refresh and try again.');
@@ -288,6 +262,21 @@ export const useEnhancedUserProfile = () => {
     if (!profile) return { checkIn: false, profileView: false, activity: false, event: false };
     const status = MongoProfileService.getDailyClaimStatus(profile);
     return status;
+  };
+
+  const refreshProfile = async () => {
+    if (!currentUser) return;
+    
+    try {
+      const freshProfile = await MongoProfileService.getProfile(currentUser.uid);
+      if (freshProfile) {
+        setProfile(freshProfile);
+      }
+      
+      const freshHistory = await MongoProfileService.getUserActivityHistory(currentUser.uid);
+      setActivityHistory(freshHistory);
+    } catch (error) {
+    }
   };
 
   return {

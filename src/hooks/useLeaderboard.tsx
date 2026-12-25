@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from './useFirebaseAuth';
 import { MongoProfileService } from '../services/profileService';
-import { LOCAL_EVENTS } from '@/lib/local-store';
 
 interface LeaderboardUser {
   uid: string;
@@ -27,60 +26,55 @@ export const useLeaderboard = () => {
   const [error, setError] = useState<string | null>(null);
   const { currentUser } = useAuth();
 
-  const loadLeaderboard = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const allProfiles = await MongoProfileService.getAllProfiles();
-
-      const sortedProfiles = allProfiles
-        .sort((a, b) => b.activityPoints - a.activityPoints)
-        .map((profile, index) => ({
-          uid: profile.uid,
-          displayName: profile.displayName,
-          fullName: profile.fullName,
-          email: profile.email,
-          activityPoints: profile.activityPoints,
-          department: profile.department,
-          rank: index + 1,
-          isCurrentUser: currentUser ? profile.uid === currentUser.uid : false,
-        }));
-
-      setLeaderboardUsers(sortedProfiles);
-
-      if (currentUser) {
-        const currentUserProfile = sortedProfiles.find(
-          (profile) => profile.uid === currentUser.uid
-        );
-
-        if (currentUserProfile) {
-          setCurrentUserRank(currentUserProfile.rank);
-          setCurrentUserData({
-            activity_points: currentUserProfile.activityPoints,
-            rank: currentUserProfile.rank,
-          });
-        } else {
-          setCurrentUserRank(null);
-          setCurrentUserData(null);
-        }
-      }
-    } catch {
-      setError('Failed to load leaderboard data');
-    } finally {
-      setLoading(false);
-    }
-  }, [currentUser]);
-
   useEffect(() => {
-    loadLeaderboard();
-    window.addEventListener(LOCAL_EVENTS.profile, loadLeaderboard);
-    window.addEventListener('storage', loadLeaderboard);
-    return () => {
-      window.removeEventListener(LOCAL_EVENTS.profile, loadLeaderboard);
-      window.removeEventListener('storage', loadLeaderboard);
+    const loadLeaderboard = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        // Get all profiles from MongoProfileService
+        const allProfiles = await MongoProfileService.getAllProfiles();
+        
+        // Sort by activity points and assign ranks
+        const sortedProfiles = allProfiles
+          .sort((a, b) => b.activityPoints - a.activityPoints)
+          .map((profile, index) => ({
+            uid: profile.uid,
+            displayName: profile.displayName,
+            fullName: profile.fullName,
+            email: profile.email,
+            activityPoints: profile.activityPoints,
+            department: profile.department,
+            rank: index + 1,
+            isCurrentUser: currentUser ? profile.uid === currentUser.uid : false
+          }));
+
+        setLeaderboardUsers(sortedProfiles);
+
+        // Find current user's rank and data
+        if (currentUser) {
+          const currentUserProfile = sortedProfiles.find(profile => profile.uid === currentUser.uid);
+          
+          if (currentUserProfile) {
+            setCurrentUserRank(currentUserProfile.rank);
+            setCurrentUserData({
+              activity_points: currentUserProfile.activityPoints,
+              rank: currentUserProfile.rank
+            });
+          } else {
+            setCurrentUserRank(null);
+            setCurrentUserData(null);
+          }
+        }
+      } catch (error) {
+        setError('Failed to load leaderboard data');
+      } finally {
+        setLoading(false);
+      }
     };
-  }, [loadLeaderboard]);
+
+    loadLeaderboard();
+  }, [currentUser]);
 
   return {
     leaderboardUsers,
