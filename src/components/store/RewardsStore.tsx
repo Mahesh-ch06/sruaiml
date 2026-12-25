@@ -1,8 +1,11 @@
 import { EnhancedRewardsStore } from './EnhancedRewardsStore';
 
-// Use the enhanced rewards store with better navigation and security
-export const RewardsStore = () => {
-  return <EnhancedRewardsStore />;
+interface RewardsStoreProps {
+  onBackToDashboard?: () => void;
+}
+
+export const RewardsStore = ({ onBackToDashboard }: RewardsStoreProps) => {
+  return <EnhancedRewardsStore onBackToDashboard={onBackToDashboard} />;
 };
 
 export default RewardsStore;

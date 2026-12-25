@@ -61,7 +61,11 @@ interface RedemptionRequest {
   updatedAt?: string;
 }
 
-export const EnhancedRewardsStore = () => {
+interface EnhancedRewardsStoreProps {
+  onBackToDashboard?: () => void;
+}
+
+export const EnhancedRewardsStore = ({ onBackToDashboard }: EnhancedRewardsStoreProps = {}) => {
   const { currentUser } = useAuth();
   const { profile, refreshProfile } = useEnhancedUserProfile();
   
@@ -318,250 +322,181 @@ export const EnhancedRewardsStore = () => {
   };
 
   const goToHome = () => {
-    window.location.href = '/dashboard';
+    if (onBackToDashboard) {
+      onBackToDashboard();
+    } else {
+      window.location.href = '/dashboard';
+    }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 overflow-y-auto">
-      {/* Enhanced Header with Navigation */}
-      <div className="bg-white shadow-lg border-b sticky top-0 z-50 backdrop-blur-sm bg-white/95">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo and Title */}
-            <div className="flex items-center space-x-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={goToHome}
-                className="flex items-center space-x-2 hover:bg-blue-50"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Dashboard</span>
-              </Button>
-              <Separator orientation="vertical" className="h-6" />
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-md">
-                  <Gift className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                    Rewards Store
-                  </h1>
-                  <p className="text-xs text-gray-500 hidden sm:block">SRUAIML Club • Secure Shopping</p>
-                </div>
+    <div className="space-y-6">
+      {/* Store Subheader Bar */}
+      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={goToHome}
+              className="text-slate-600 hover:text-slate-950 -ml-2"
+            >
+              <ArrowLeft className="h-4 w-4 mr-1.5" />
+              Overview
+            </Button>
+            <Separator orientation="vertical" className="h-5" />
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-slate-950 rounded-lg flex items-center justify-center">
+                <Gift className="h-4 w-4 text-blue-400" />
               </div>
-            </div>
-
-            {/* Desktop Navigation */}
-            <div className="hidden lg:flex items-center space-x-1">
-              <Button
-                variant={currentTab === 'store' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setCurrentTab('store')}
-                className="flex items-center space-x-2 px-3 py-2"
-              >
-                <ShoppingCart className="h-4 w-4" />
-                <span className="font-medium">Store</span>
-              </Button>
-              <Button
-                variant={currentTab === 'orders' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setCurrentTab('orders')}
-                className="flex items-center space-x-2 px-3 py-2"
-              >
-                <Package className="h-4 w-4" />
-                <span className="font-medium">My Orders</span>
-                {redemptions.length > 0 && (
-                  <Badge variant="secondary" className="ml-1 text-xs bg-blue-100 text-blue-700">
-                    {redemptions.length}
-                  </Badge>
-                )}
-              </Button>
-              <Button
-                variant={currentTab === 'profile' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setCurrentTab('profile')}
-                className="flex items-center space-x-2 px-3 py-2"
-              >
-                <UserCircle className="h-4 w-4" />
-                <span className="font-medium">Profile</span>
-              </Button>
-              <Button
-                variant={currentTab === 'help' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setCurrentTab('help')}
-                className="flex items-center space-x-2 px-3 py-2"
-              >
-                <HelpCircle className="h-4 w-4" />
-                <span className="font-medium">Help</span>
-              </Button>
-            </div>
-
-            {/* User Points and Menu */}
-            <div className="flex items-center space-x-2">
-              {/* Mobile Points Display */}
-              <div className="flex sm:hidden items-center bg-gradient-to-r from-blue-100 to-purple-100 px-3 py-2 rounded-full shadow-sm">
-                <Wallet className="h-4 w-4 text-blue-600" />
-                <div className="ml-2">
-                  <div className="text-sm font-bold text-blue-600">
-                    {showSensitiveInfo ? userPoints.toLocaleString() : '****'}
-                  </div>
-                </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-950 leading-tight">
+                  Rewards Store
+                </h2>
+                <p className="text-xs text-slate-500 hidden sm:block">Redeem points for club gear</p>
               </div>
-
-              {/* Desktop Points Display */}
-              <div className="hidden sm:flex items-center space-x-2 bg-gradient-to-r from-blue-100 to-purple-100 px-4 py-2 rounded-full shadow-sm">
-                <Wallet className="h-4 w-4 text-blue-600" />
-                <div className="text-center">
-                  <div className="text-sm font-bold text-blue-600">
-                    {showSensitiveInfo ? userPoints.toLocaleString() : '****'}
-                  </div>
-                  <div className="text-xs text-blue-500">Points Available</div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowSensitiveInfo(!showSensitiveInfo)}
-                  className="p-1 h-auto ml-1"
-                >
-                  {showSensitiveInfo ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
-                </Button>
-              </div>
-
-              {/* Help Button (Desktop) */}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentTab('help')}
-                className="hidden md:flex items-center space-x-1 lg:hidden"
-              >
-                <HelpCircle className="h-4 w-4" />
-              </Button>
-
-              {/* Mobile Menu Button */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="lg:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
             </div>
           </div>
 
-          {/* Enhanced Mobile Menu */}
-          {isMobileMenuOpen && (
-            <div className="lg:hidden border-t bg-white py-4 space-y-1 shadow-lg">
-              <div className="px-4 py-2">
-                <div className="text-sm font-semibold text-gray-700 mb-2">Navigation</div>
+          {/* Desktop Navigation Tabs */}
+          <div className="hidden lg:flex items-center gap-1 bg-slate-100/80 p-1 rounded-lg border border-slate-200/70">
+            <Button
+              variant={currentTab === 'store' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setCurrentTab('store')}
+              className={currentTab === 'store' ? 'bg-white text-slate-950 shadow-xs hover:bg-white' : 'text-slate-600 hover:text-slate-950'}
+            >
+              <ShoppingCart className="h-4 w-4 mr-1.5" />
+              Store
+            </Button>
+            <Button
+              variant={currentTab === 'orders' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setCurrentTab('orders')}
+              className={currentTab === 'orders' ? 'bg-white text-slate-950 shadow-xs hover:bg-white' : 'text-slate-600 hover:text-slate-950'}
+            >
+              <Package className="h-4 w-4 mr-1.5" />
+              My Orders
+              {redemptions.length > 0 && (
+                <Badge variant="secondary" className="ml-1.5 text-[11px] font-mono bg-blue-50 text-blue-700 border border-blue-200">
+                  {redemptions.length}
+                </Badge>
+              )}
+            </Button>
+            <Button
+              variant={currentTab === 'profile' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setCurrentTab('profile')}
+              className={currentTab === 'profile' ? 'bg-white text-slate-950 shadow-xs hover:bg-white' : 'text-slate-600 hover:text-slate-950'}
+            >
+              <UserCircle className="h-4 w-4 mr-1.5" />
+              Account
+            </Button>
+            <Button
+              variant={currentTab === 'help' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setCurrentTab('help')}
+              className={currentTab === 'help' ? 'bg-white text-slate-950 shadow-xs hover:bg-white' : 'text-slate-600 hover:text-slate-950'}
+            >
+              <HelpCircle className="h-4 w-4 mr-1.5" />
+              Help
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 bg-slate-100 border border-slate-200/80 px-3 py-1.5 rounded-lg">
+              <Wallet className="h-4 w-4 text-blue-600" />
+              <div className="text-sm font-bold text-slate-950 tabular-nums-kpi">
+                {showSensitiveInfo ? userPoints.toLocaleString() : '****'}
               </div>
-              
-              <Button
-                variant={currentTab === 'store' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => { setCurrentTab('store'); setIsMobileMenuOpen(false); }}
-                className="w-full justify-start mx-2"
-              >
-                <ShoppingCart className="h-4 w-4 mr-3" />
-                <span className="font-medium">Store</span>
-              </Button>
-              
-              <Button
-                variant={currentTab === 'orders' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => { setCurrentTab('orders'); setIsMobileMenuOpen(false); }}
-                className="w-full justify-start mx-2"
-              >
-                <Package className="h-4 w-4 mr-3" />
-                <span className="font-medium">My Orders</span>
-                {redemptions.length > 0 && (
-                  <Badge variant="secondary" className="ml-auto bg-blue-100 text-blue-700">
-                    {redemptions.length}
-                  </Badge>
-                )}
-              </Button>
-              
-              <Button
-                variant={currentTab === 'profile' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => { setCurrentTab('profile'); setIsMobileMenuOpen(false); }}
-                className="w-full justify-start mx-2"
-              >
-                <UserCircle className="h-4 w-4 mr-3" />
-                <span className="font-medium">Profile</span>
-              </Button>
-              
-              <Button
-                variant={currentTab === 'help' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => { setCurrentTab('help'); setIsMobileMenuOpen(false); }}
-                className="w-full justify-start mx-2"
-              >
-                <HelpCircle className="h-4 w-4 mr-3" />
-                <span className="font-medium">Help & Support</span>
-              </Button>
-              
-              <Separator className="my-3" />
-              
-              <div className="px-4 py-2">
-                <div className="text-sm font-semibold text-gray-700 mb-2">Quick Actions</div>
-              </div>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={goToHome}
-                className="w-full justify-start mx-2"
-              >
-                <Home className="h-4 w-4 mr-3" />
-                <span className="font-medium">Dashboard</span>
-              </Button>
-              
+              <span className="text-xs text-slate-500 hidden sm:inline">pts</span>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowSensitiveInfo(!showSensitiveInfo)}
-                className="w-full justify-start mx-2"
+                className="p-1 h-auto text-slate-500 hover:text-slate-900"
               >
-                {showSensitiveInfo ? <EyeOff className="h-4 w-4 mr-3" /> : <Eye className="h-4 w-4 mr-3" />}
-                <span className="font-medium">{showSensitiveInfo ? 'Hide' : 'Show'} Point Balance</span>
+                {showSensitiveInfo ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </Button>
             </div>
-          )}
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
+
+        {/* Mobile Menu */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden border-t border-slate-200 mt-3 pt-3 grid grid-cols-2 gap-1.5">
+            <Button
+              variant={currentTab === 'store' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setCurrentTab('store'); setIsMobileMenuOpen(false); }}
+            >
+              <ShoppingCart className="h-4 w-4 mr-1.5" />
+              Store
+            </Button>
+            <Button
+              variant={currentTab === 'orders' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setCurrentTab('orders'); setIsMobileMenuOpen(false); }}
+            >
+              <Package className="h-4 w-4 mr-1.5" />
+              Orders ({redemptions.length})
+            </Button>
+            <Button
+              variant={currentTab === 'profile' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setCurrentTab('profile'); setIsMobileMenuOpen(false); }}
+            >
+              <UserCircle className="h-4 w-4 mr-1.5" />
+              Account
+            </Button>
+            <Button
+              variant={currentTab === 'help' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => { setCurrentTab('help'); setIsMobileMenuOpen(false); }}
+            >
+              <HelpCircle className="h-4 w-4 mr-1.5" />
+              Help
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-12">
-        <Tabs value={currentTab} onValueChange={(value) => setCurrentTab(value as any)} className="space-y-6 w-full">
+      <div className="pb-10">
+        <Tabs value={currentTab} onValueChange={(value) => setCurrentTab(value as 'store' | 'orders' | 'profile' | 'help')} className="space-y-6 w-full">
           {/* Store Tab */}
           <TabsContent value="store" className="space-y-6 min-h-0">
-            {/* Enhanced Points Card */}
-            <Card className="border-0 bg-gradient-to-br from-blue-600 to-purple-700 text-white shadow-xl overflow-hidden">
-              <CardContent className="p-8 relative">
-                {/* Background Pattern */}
-                <div className="absolute inset-0 bg-white/10 bg-[radial-gradient(circle_at_1px_1px,_white_1px,_transparent_0)] [background-size:24px_24px] opacity-20"></div>
-                
-                <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-6 sm:space-y-0">
+            {/* Balance Banner */}
+            <Card className="border border-slate-800 bg-slate-950 text-white shadow-sm rounded-2xl overflow-hidden">
+              <CardContent className="p-6 sm:p-8 relative">
+                <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                   <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center shadow-lg">
-                      <Award className="h-10 w-10 text-white" />
+                    <div className="w-12 h-12 bg-blue-600/20 border border-blue-500/30 rounded-xl flex items-center justify-center shrink-0">
+                      <Award className="h-6 w-6 text-blue-400" />
                     </div>
                     <div>
-                      <h3 className="text-2xl font-bold mb-1">Your Activity Points</h3>
-                      <p className="text-blue-100 mb-3">Redeem for exclusive rewards and benefits</p>
-                      <div className="flex items-center space-x-2">
-                        <Shield className="h-4 w-4 text-green-300" />
-                        <span className="text-sm text-green-200 font-medium">Secure & Verified Account</span>
+                      <h3 className="text-xl sm:text-2xl font-bold text-white mb-0.5">Your Activity Points</h3>
+                      <p className="text-slate-400 text-sm mb-2">Redeem earned points for club merchandise and perks</p>
+                      <div className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+                        <Shield className="h-3.5 w-3.5" />
+                        <span>Verified Local Ledger</span>
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-5xl font-bold mb-2">
+                  <div className="sm:text-right">
+                    <div className="text-4xl font-extrabold text-white tabular-nums-kpi mb-1">
                       {showSensitiveInfo ? userPoints.toLocaleString() : '****'}
                     </div>
-                    <p className="text-blue-100 mb-4">Available Balance</p>
+                    <p className="text-slate-400 text-xs uppercase tracking-wider mb-3">Available Balance</p>
                     <div className="flex items-center justify-end space-x-2">
                       <Button
                         variant="outline"
