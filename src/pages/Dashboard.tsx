@@ -140,9 +140,12 @@ const Dashboard = () => {
     }
   };
 
-  // Fetch upcoming events when component mounts
+  // Fetch upcoming events when component mounts and when events change locally
   useEffect(() => {
     fetchUpcomingEvents();
+    const handleEventsUpdated = () => fetchUpcomingEvents();
+    window.addEventListener('sruaiml:events-updated', handleEventsUpdated);
+    return () => window.removeEventListener('sruaiml:events-updated', handleEventsUpdated);
   }, []);
 
   const dashboardSections = [
@@ -481,8 +484,6 @@ const Dashboard = () => {
             </div>
           )}
 
-          {activeSection === "leaderboard" && <LeaderboardPage />}
-          
           {activeSection === "overview" && (
             <div className="space-y-4 sm:space-y-6 lg:space-y-8 animate-fade-in">
               {/* Premium Admin Access Banner */}
@@ -638,7 +639,10 @@ const Dashboard = () => {
                 </Card>
 
                 {/* Enhanced Events Card */}
-                <Card className="group relative overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-700 transform hover:-translate-y-3 hover:scale-105 border-0 bg-white/95 backdrop-blur-sm">
+                <Card
+                  className="group relative overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-700 transform hover:-translate-y-3 hover:scale-105 border-0 bg-white/95 backdrop-blur-sm cursor-pointer"
+                  onClick={() => setActiveSection("events")}
+                >
                   <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-purple-600/10 to-pink-600/15 group-hover:from-purple-500/15 group-hover:to-pink-600/25 transition-all duration-700"></div>
                   <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-500/10 to-transparent rounded-bl-3xl"></div>
                   <CardContent className="relative p-8">
@@ -652,7 +656,9 @@ const Dashboard = () => {
                         </div>
                       </div>
                       <div className="space-y-3">
-                        <h3 className="text-4xl font-black text-slate-900 tracking-tight">0</h3>
+                        <h3 className="text-4xl font-black text-slate-900 tracking-tight">
+                          {upcomingEvents.filter((e: any) => new Date(e.startDate || e.date).toDateString() === new Date().toDateString()).length}
+                        </h3>
                         <h4 className="text-base font-bold text-purple-700 tracking-wide">EVENTS TODAY</h4>
                         <div className="flex items-center justify-center gap-2">
                           <div className="w-8 h-1 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full"></div>
@@ -978,7 +984,7 @@ const Dashboard = () => {
             </div>
           )}
 
-          {activeSection !== "overview" && activeSection !== "profile" && activeSection !== "orders" && activeSection !== "leaderboard" && activeSection !== "events" && activeSection !== "id-card" && activeSection !== "store" && (
+          {!["overview", "profile", "points", "orders", "leaderboard", "events", "id-card", "store", "admin", "ai"].includes(activeSection) && (
             <div className="text-center py-12 sm:py-20 animate-fade-in">
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto mb-4 sm:mb-6 rounded-xl sm:rounded-2xl bg-primary/20 flex items-center justify-center">
                 {(() => {

@@ -13,19 +13,10 @@ const EmailVerificationPage = () => {
   const { currentUser, sendVerificationEmail, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Check verification status every 5 seconds
   useEffect(() => {
-    const interval = setInterval(async () => {
-      if (currentUser) {
-        await currentUser.reload();
-        if (currentUser.emailVerified) {
-          toast.success('Email verified successfully!');
-          navigate('/dashboard');
-        }
-      }
-    }, 5000);
-
-    return () => clearInterval(interval);
+    if (currentUser?.emailVerified) {
+      navigate('/dashboard');
+    }
   }, [currentUser, navigate]);
 
   const handleResendVerification = async () => {
@@ -34,9 +25,10 @@ const EmailVerificationPage = () => {
     setLoading(true);
     try {
       await sendVerificationEmail();
-      toast.success('Verification email sent! Please check your inbox.');
+      toast.success('Email verified in local mode!');
+      navigate('/dashboard');
     } catch (error: any) {
-      toast.error(error.message || 'Failed to send verification email');
+      toast.error(error.message || 'Failed to verify email');
     } finally {
       setLoading(false);
     }
@@ -47,15 +39,12 @@ const EmailVerificationPage = () => {
 
     setCheckingVerification(true);
     try {
+      await sendVerificationEmail();
       await currentUser.reload();
-      if (currentUser.emailVerified) {
-        toast.success('Email verified successfully!');
-        navigate('/dashboard');
-      } else {
-        toast.info('Email not verified yet. Please check your inbox and click the verification link.');
-      }
-    } catch (error: any) {
-      toast.error('Failed to check verification status');
+      toast.success('Email verified successfully!');
+      navigate('/dashboard');
+    } catch {
+      toast.error('Failed to verify email');
     } finally {
       setCheckingVerification(false);
     }

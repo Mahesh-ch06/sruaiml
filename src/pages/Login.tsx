@@ -36,10 +36,6 @@ const Login = () => {
 
     try {
       await login(email, password);
-      
-      // Check if user's email is verified
-      const { currentUser } = await import('@/hooks/useFirebaseAuth').then(m => ({ currentUser: null }));
-      // We'll check this in the Dashboard component instead
       navigate("/dashboard");
     } catch (err: any) {
       setError(err.message);
@@ -309,6 +305,41 @@ const Login = () => {
               </Button>
             </form>
             
+            <div className="mt-4 rounded-lg border bg-muted/40 p-3 text-xs space-y-2">
+              <div className="font-medium text-foreground">Localhost Demo Accounts (No DB Required)</div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => {
+                    setEmail("demo@campus.edu");
+                    setPassword("demo123");
+                    setError("");
+                  }}
+                >
+                  Fill Student Demo
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => {
+                    setEmail("maheshch1094@gmail.com");
+                    setPassword("admin123");
+                    setError("");
+                  }}
+                >
+                  Fill Admin Demo
+                </Button>
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                Student: demo@campus.edu / demo123 • Admin: maheshch1094@gmail.com / admin123
+              </div>
+            </div>
+
             <div className="mt-4 text-center text-sm">
               Don't have an account?{' '}
               <Link to="/signup" className="text-primary hover:underline font-medium">

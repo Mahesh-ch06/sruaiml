@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useFirebaseAuth";
+import { localStore, LOCAL_EVENTS } from "@/lib/local-store";
 
 interface RedemptionRequest {
   _id?: string;
@@ -59,32 +60,23 @@ export const RedemptionManager = () => {
 
   useEffect(() => {
     loadRedemptions();
+    const handleSync = () => loadRedemptions();
+    window.addEventListener(LOCAL_EVENTS.redemptions, handleSync);
+    return () => window.removeEventListener(LOCAL_EVENTS.redemptions, handleSync);
   }, []);
 
   const loadRedemptions = async () => {
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/redemptions`);
-      if (response.ok) {
-        const data = await response.json();
-        const redemptionsData = data.redemptions || [];
-        setRedemptions(redemptionsData);
-        if (redemptionsData.length > 0) {
-          toast.success(`✅ Redemption requests loaded successfully (${redemptionsData.length} found)`);
-        }
-      } else {
-        // Silently fail and show empty state
-        setRedemptions([]);
-      }
-    } catch (error) {
-      // Silently fail and show empty state
+      const redemptionsData = localStore.getRedemptions();
+      setRedemptions(redemptionsData);
+    } catch {
       setRedemptions([]);
     } finally {
       setLoading(false);
     }
   };
 
-  // Add function to seed sample data
+  // Add function to seed sample data locally
   const seedSampleData = async () => {
     if (!currentUser) {
       toast.error("Admin authentication required");
@@ -93,24 +85,10 @@ export const RedemptionManager = () => {
 
     setIsSeedingData(true);
     try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/admin/seed-redemptions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${currentUser.uid}`,
-          'X-Admin-UID': currentUser.uid
-        }
-      });
-
-      if (response.ok) {
-        const result = await response.json();
-        toast.success(`✅ ${result.count || 2} sample redemptions created!`);
-        await loadRedemptions(); // Refresh the list
-      } else {
-        toast.error("Failed to create sample data");
-      }
-    } catch (error) {
+      const samples = localStore.seedSampleRedemptions();
+      toast.success(`✅ ${samples.length} sample redemptions created locally!`);
+      await loadRedemptions();
+    } catch {
       toast.error("Error creating sample data");
     } finally {
       setIsSeedingData(false);
@@ -156,73 +134,47 @@ export const RedemptionManager = () => {
     if (!selectedRedemption) return;
 
     try {
-      const updateData = {
-        status: updateForm.status,
-        adminNotes: updateForm.adminNotes,
-        trackingNumber: updateForm.trackingNumber,
-        processedBy: "Admin" // Replace with actual admin name
-      };
-
       const redemptionId = selectedRedemption._id || selectedRedemption.id;
       if (!redemptionId) {
         throw new Error('Redemption ID not found');
       }
 
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/redemptions/${redemptionId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(updateData),
+      const updatedRedemption = localStore.updateRedemptionStatus(redemptionId, {
+        status: updateForm.status as RedemptionRequest['status'],
+        adminNotes: updateForm.adminNotes,
+        trackingNumber: updateForm.trackingNumber,
+        processedBy: currentUser?.displayName || "Admin",
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to update redemption status');
-      }
-
-      const updatedRedemption = await response.json();
 
       setRedemptions(prev => 
         prev.map(r => {
           const rId = r._id || r.id;
-          const selectedId = selectedRedemption._id || selectedRedemption.id;
-          return rId === selectedId ? updatedRedemption : r;
+          return rId === redemptionId ? updatedRedemption : r;
         })
       );
 
       setIsUpdateStatusOpen(false);
       setSelectedRedemption(null);
       toast.success("Redemption status updated successfully");
-    } catch (error) {
+    } catch {
       toast.error("Failed to update status");
     }
   };
 
   const handleAdminRefund = async (redemption: RedemptionRequest, action: 'approve' | 'reject') => {
-    // Check if Amazon gift card - no cancellation allowed
     if (redemption.rewardId === 'amazon-gift-001' || redemption.rewardName.toLowerCase().includes('amazon')) {
       toast.error("Amazon Gift Cards cannot be cancelled or refunded");
       return;
     }
 
-    // Only process refund requests that are in refund_requested status
     if (redemption.status !== 'refund_requested') {
       toast.error("This redemption is not requesting a refund");
       return;
     }
 
-    // Calculate refund amount with penalties based on original order status
-    let refundAmount = redemption.pointsCost;
-    let penaltyAmount = 0;
-    let penaltyMessage = "";
-
-    // Determine penalty based on when the refund was requested
-    // You might want to store the original status when refund was requested
-    // For now, let's assume reasonable penalties
-    penaltyAmount = 300; // Default penalty for refund requests
-    refundAmount = Math.max(0, redemption.pointsCost - penaltyAmount);
-    penaltyMessage = `Refund processing fee: -${penaltyAmount} points. `;
+    const penaltyAmount = 300;
+    const refundAmount = Math.max(0, redemption.pointsCost - penaltyAmount);
+    const penaltyMessage = `Refund processing fee: -${penaltyAmount} points. `;
 
     const actionText = action === 'approve' ? 'APPROVE' : 'REJECT';
     const confirmMessage = action === 'approve' 
@@ -241,73 +193,32 @@ export const RedemptionManager = () => {
 
     try {
       setLoading(true);
-      
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      
+      const redemptionId = redemption._id || redemption.id;
+      if (!redemptionId) throw new Error('Redemption ID not found');
+
       if (action === 'approve') {
-        // Approve refund - cancel order and return points
-        const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund-approve`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            userId: redemption.userId,
-            pointsRefund: refundAmount,
-            penaltyAmount: penaltyAmount,
-            processedBy: currentUser?.displayName || 'Admin'
-          }),
+        const updatedRedemption = localStore.approveRefund(redemptionId, {
+          pointsRefund: refundAmount,
+          penaltyAmount,
+          processedBy: currentUser?.displayName || 'Admin',
         });
 
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || 'Failed to approve refund');
-        }
-
-        // Update local state
         setRedemptions(prev => prev.map(r => 
-          (r._id || r.id) === (redemption._id || redemption.id) 
-            ? { 
-                ...r, 
-                status: 'refund_approved', 
-                adminNotes: `Refund approved by admin. ${penaltyMessage}Refunded: ${refundAmount} points.`,
-                refundProcessedBy: currentUser?.displayName || 'Admin',
-                refundProcessedAt: new Date().toISOString()
-              } 
-            : r
+          (r._id || r.id) === redemptionId ? updatedRedemption : r
         ));
 
-        toast.success(`Refund approved! ${refundAmount} points returned to ${redemption.userName}.${penaltyAmount > 0 ? ` (${penaltyAmount} point penalty applied)` : ''}`);
+        toast.success(`Refund approved! ${refundAmount} points returned to ${redemption.userName}. (${penaltyAmount} point penalty applied)`);
       } else {
-        // Reject refund - restore original status
-        const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund-reject`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            processedBy: currentUser?.displayName || 'Admin',
-            rejectionReason: 'Admin rejected the refund request'
-          }),
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to reject refund');
-        }
-
-        const updatedRedemption = await response.json();
+        const updatedRedemption = localStore.rejectRefund(
+          redemptionId,
+          currentUser?.displayName || 'Admin',
+          'Admin rejected the refund request'
+        );
         setRedemptions(prev => prev.map(r => 
-          (r._id || r.id) === (redemption._id || redemption.id) 
-            ? {
-                ...updatedRedemption,
-                status: 'refund_rejected',
-                refundProcessedBy: currentUser?.displayName || 'Admin',
-                refundProcessedAt: new Date().toISOString()
-              }
-            : r
+          (r._id || r.id) === redemptionId ? updatedRedemption : r
         ));
 
-        toast.success(`Refund request rejected. Order status restored.`);
+        toast.success(`Refund request rejected.`);
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to process refund. Please try again.");

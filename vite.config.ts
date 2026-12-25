@@ -6,9 +6,9 @@ import { componentTagger } from "lovable-tagger";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
-    host: "::",
+    host: true,
     port: 8080,
-    // Remove proxy in development - use Vercel serverless functions directly
+    strictPort: true,
   },
   plugins: [
     react(),
