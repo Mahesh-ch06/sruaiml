@@ -63,8 +63,12 @@ export const NewProfilePage = () => {
 
       // Set claiming state to prevent multiple submissions
       setClaimingStates(prev => ({ ...prev, [claimType]: true }));
+
+      toast.loading('Claiming reward...', { id: 'claim-loading' });
       
       const success = await addActivityPoints(points, reason, 'earned', claimType);
+
+      toast.dismiss('claim-loading');
       
       if (success) {
         toast.success(`🎉 Successfully earned ${points} points for ${reason}!`);
@@ -72,6 +76,7 @@ export const NewProfilePage = () => {
         toast.error('Failed to earn points. Please try refreshing the page.');
       }
     } catch (error) {
+      toast.dismiss('claim-loading');
       toast.error('An error occurred. Please refresh the page and try again.');
     } finally {
       // Reset claiming state after request completes (success or failure)
@@ -101,7 +106,11 @@ export const NewProfilePage = () => {
       // Set claiming state to prevent multiple submissions
       setClaimingStates(prev => ({ ...prev, [reason]: true }));
 
+      toast.loading('Claiming reward...', { id: 'claim-loading' });
+
       const success = await addActivityPoints(points, reason, 'bonus');
+
+      toast.dismiss('claim-loading');
       
       if (success) {
         toast.success(`🎉 Successfully earned ${points} points for ${reason}!`);
@@ -109,6 +118,7 @@ export const NewProfilePage = () => {
         toast.error('Failed to earn points. Please try refreshing the page.');
       }
     } catch (error) {
+      toast.dismiss('claim-loading');
       toast.error('An error occurred. Please refresh the page and try again.');
     } finally {
       // Reset claiming state after request completes (success or failure)

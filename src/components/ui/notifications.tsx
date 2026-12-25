@@ -6,7 +6,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Bell, Check, X, Calendar, Award, MessageSquare, Users, AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { localStore, LOCAL_EVENTS } from "@/lib/local-store";
 
 export interface Notification {
   _id: string;
@@ -22,6 +21,56 @@ export interface Notification {
 interface NotificationBellProps {
   onNotificationUpdate?: () => void;
 }
+
+// Mock notifications for demo
+const mockNotifications: Notification[] = [
+  {
+    _id: '1',
+    title: 'New Event: AI Workshop',
+    message: 'Join us for an exciting AI and Machine Learning workshop this Saturday at 2 PM in Lab 101.',
+    type: 'info',
+    category: 'event',
+    isRead: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30 minutes ago
+    actionUrl: '/events'
+  },
+  {
+    _id: '2',
+    title: 'Activity Points Earned!',
+    message: 'You earned 150 points for participating in the Coding Competition.',
+    type: 'success',
+    category: 'points',
+    isRead: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(), // 2 hours ago
+  },
+  {
+    _id: '3',
+    title: 'Club Meeting Reminder',
+    message: 'Don\'t forget about tomorrow\'s AIML Club meeting at 4 PM in Room 301.',
+    type: 'warning',
+    category: 'club',
+    isRead: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(), // 5 hours ago
+  },
+  {
+    _id: '4',
+    title: 'New Message',
+    message: 'You have received a new message from your mentor regarding your project submission.',
+    type: 'info',
+    category: 'message',
+    isRead: false,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1 day ago
+  },
+  {
+    _id: '5',
+    title: 'System Maintenance',
+    message: 'The platform will undergo maintenance on Sunday from 2 AM to 4 AM. Some features may be unavailable.',
+    type: 'warning',
+    category: 'system',
+    isRead: true,
+    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), // 2 days ago
+  }
+];
 
 const getNotificationIcon = (category: string) => {
   switch (category) {
@@ -62,9 +111,7 @@ const formatTimeAgo = (timestamp: string) => {
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   
-  if (minutes < 1) {
-    return 'just now';
-  } else if (minutes < 60) {
+  if (minutes < 60) {
     return `${minutes}m ago`;
   } else if (hours < 24) {
     return `${hours}h ago`;
@@ -76,31 +123,21 @@ const formatTimeAgo = (timestamp: string) => {
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   onNotificationUpdate
 }) => {
-  const [notifications, setNotifications] = useState<Notification[]>(() => localStore.getNotifications());
+  const [notifications, setNotifications] = useState<Notification[]>(mockNotifications);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const syncNotifications = () => {
-      setNotifications(localStore.getNotifications());
-    };
-    window.addEventListener(LOCAL_EVENTS.notifications, syncNotifications);
-    window.addEventListener('storage', syncNotifications);
-    return () => {
-      window.removeEventListener(LOCAL_EVENTS.notifications, syncNotifications);
-      window.removeEventListener('storage', syncNotifications);
-    };
-  }, []);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
   const handleMarkAsRead = async (id: string) => {
     try {
       setLoading(true);
-      setNotifications(localStore.markNotificationAsRead(id));
+      setNotifications(prev => 
+        prev.map(n => n._id === id ? { ...n, isRead: true } : n)
+      );
       toast.success("Notification marked as read");
       onNotificationUpdate?.();
-    } catch {
+    } catch (error) {
       toast.error("Failed to mark notification as read");
     } finally {
       setLoading(false);
@@ -110,10 +147,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const handleMarkAllAsRead = async () => {
     try {
       setLoading(true);
-      setNotifications(localStore.markAllNotificationsAsRead());
+      setNotifications(prev => 
+        prev.map(n => ({ ...n, isRead: true }))
+      );
       toast.success("All notifications marked as read");
       onNotificationUpdate?.();
-    } catch {
+    } catch (error) {
       toast.error("Failed to mark all notifications as read");
     } finally {
       setLoading(false);
@@ -123,10 +162,10 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const handleDelete = async (id: string) => {
     try {
       setLoading(true);
-      setNotifications(localStore.deleteNotification(id));
+      setNotifications(prev => prev.filter(n => n._id !== id));
       toast.success("Notification deleted");
       onNotificationUpdate?.();
-    } catch {
+    } catch (error) {
       toast.error("Failed to delete notification");
     } finally {
       setLoading(false);
@@ -136,9 +175,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const handleRefresh = async () => {
     try {
       setLoading(true);
-      setNotifications(localStore.getNotifications());
+      // Simulate refresh by adding a new notification
+      const newNotification: Notification = {
+        _id: Date.now().toString(),
+        title: 'New Notification',
+        message: 'This is a freshly generated notification to test the refresh functionality.',
+        type: 'info',
+        category: 'system',
+        isRead: false,
+        createdAt: new Date().toISOString(),
+      };
+      setNotifications(prev => [newNotification, ...prev]);
       toast.success("Notifications refreshed");
-    } catch {
+    } catch (error) {
       toast.error("Failed to refresh notifications");
     } finally {
       setLoading(false);

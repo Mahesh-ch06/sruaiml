@@ -1,13 +1,17 @@
-import { localStore } from '@/lib/local-store';
-
-// Utility to reset local events to default state
+// Utility to reset events to default state
 export const resetEventsToDefault = () => {
   if (typeof window !== 'undefined') {
-    localStore.resetEvents();
+    // Clear existing events from localStorage
+    localStorage.removeItem('development_events');
+    localStorage.removeItem('development_events_timestamp');
+    
+    
+    // Force a page reload to reinitialize with default events
     window.location.reload();
   }
 };
 
+// Run this function to reset events
 if (typeof window !== 'undefined') {
   (window as any).resetEvents = resetEventsToDefault;
 }

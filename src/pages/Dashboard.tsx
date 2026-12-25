@@ -47,9 +47,56 @@ import { ActivityPointsDisplay } from "@/components/dashboard/ActivityPointsDisp
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 import { ProfileCompletionDialog } from "@/components/profile/ProfileCompletionDialog";
 import { EventApiService } from "@/lib/api-service";
-import { LOCAL_EVENTS, LocalEvent, LocalNotification, localStore } from "@/lib/local-store";
 import { toast } from "sonner";
 import { RewardsStore } from "@/components/store/RewardsStore";
+
+interface DashboardEvent {
+  _id: string;
+  id?: string;
+  title: string;
+  description: string;
+  date?: string;
+  startDate?: string;
+  time?: string;
+  venue?: string;
+  location?: string;
+  category?: string;
+  registrationLink?: string;
+  maxParticipants?: number;
+  currentParticipants?: number;
+}
+
+interface DashboardNotification {
+  _id: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+const DEFAULT_NOTIFICATIONS: DashboardNotification[] = [
+  {
+    _id: "notif-1",
+    title: "AI Workshop & Session Updates",
+    message: "Check the Events & Clubs tab for upcoming workshops and registration links.",
+    isRead: false,
+    createdAt: new Date().toISOString(),
+  },
+  {
+    _id: "notif-2",
+    title: "Daily Points & Rewards",
+    message: "Claim daily activity check-ins in My Profile and redeem rewards in the Store.",
+    isRead: false,
+    createdAt: new Date(Date.now() - 3600 * 1000 * 3).toISOString(),
+  },
+  {
+    _id: "notif-3",
+    title: "Leaderboard Rankings Live",
+    message: "Cohort standings update as activity points are verified by club admins.",
+    isRead: true,
+    createdAt: new Date(Date.now() - 3600 * 1000 * 24).toISOString(),
+  },
+];
 
 const SECTION_TITLES: Record<string, string> = {
   overview: "Dashboard",
@@ -69,11 +116,11 @@ const Dashboard = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isEventRegistrationOpen, setIsEventRegistrationOpen] = useState(false);
-  const [availableEvents, setAvailableEvents] = useState<LocalEvent[]>([]);
+  const [availableEvents, setAvailableEvents] = useState<DashboardEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
-  const [upcomingEvents, setUpcomingEvents] = useState<LocalEvent[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<DashboardEvent[]>([]);
   const [loadingUpcomingEvents, setLoadingUpcomingEvents] = useState(false);
-  const [notifications, setNotifications] = useState<LocalNotification[]>([]);
+  const [notifications, setNotifications] = useState<DashboardNotification[]>(DEFAULT_NOTIFICATIONS);
   const { profile, activityHistory, completeProfile, addActivityPoints, ProfileService } = useEnhancedUserProfile();
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
@@ -144,24 +191,14 @@ const Dashboard = () => {
   }, []);
 
   const syncNotifications = useCallback(() => {
-    if (!currentUser?.uid) return;
-    setNotifications(localStore.getNotifications(currentUser.uid).slice(0, 3));
-  }, [currentUser?.uid]);
+    // Triggered by NotificationBell updates
+  }, []);
 
   useEffect(() => {
     fetchUpcomingEvents();
-    const handleEventsUpdated = () => fetchUpcomingEvents();
-    window.addEventListener("sruaiml:events-updated", handleEventsUpdated);
-    return () => window.removeEventListener("sruaiml:events-updated", handleEventsUpdated);
   }, [fetchUpcomingEvents]);
 
-  useEffect(() => {
-    syncNotifications();
-    window.addEventListener(LOCAL_EVENTS.notifications, syncNotifications);
-    return () => window.removeEventListener(LOCAL_EVENTS.notifications, syncNotifications);
-  }, [syncNotifications]);
-
-  const handleRegisterForEvent = async (event: LocalEvent) => {
+  const handleRegisterForEvent = async (event: DashboardEvent) => {
     if (event.registrationLink) {
       window.open(event.registrationLink, "_blank");
       toast.success(`Opening registration for ${event.title}`);
@@ -755,11 +792,8 @@ const Dashboard = () => {
                           size="sm"
                           className="text-xs text-blue-600 hover:text-blue-700"
                           onClick={() => {
-                            if (currentUser?.uid) {
-                              localStore.markAllNotificationsRead(currentUser.uid);
-                              syncNotifications();
-                              toast.success("All notifications marked as read");
-                            }
+                            setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                            toast.success("All notifications marked as read");
                           }}
                         >
                           <CheckCheck className="h-3.5 w-3.5 mr-1" />
