@@ -49,15 +49,15 @@ const MongoDBTestPage = () => {
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold">MongoDB Setup & Migration</CardTitle>
-          <p className="text-muted-foreground">Test connection and migrate data from localStorage</p>
+          <CardTitle className="text-2xl font-bold">Local Storage Diagnostics</CardTitle>
+          <p className="text-muted-foreground">Running 100% locally in browser storage (no database or Render backend)</p>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Connection Test */}
           <div className="space-y-3">
             <h3 className="font-semibold flex items-center gap-2">
               <Database className="h-4 w-4" />
-              Database Connection Test
+              Local Storage Check
             </h3>
             <Button
               onClick={testConnection}
@@ -67,10 +67,10 @@ const MongoDBTestPage = () => {
               {connectionStatus === 'connecting' ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Testing Connection...
+                  Checking Local Storage...
                 </>
               ) : (
-                'Test MongoDB Connection'
+                'Verify Local Storage Mode'
               )}
             </Button>
 
@@ -78,7 +78,7 @@ const MongoDBTestPage = () => {
               <Alert className="border-green-200 bg-green-50">
                 <CheckCircle className="h-4 w-4 text-green-600" />
                 <AlertDescription className="text-green-800">
-                  ✅ MongoDB connection successful! The database is ready to use.
+                  ✅ Local browser storage is active and ready! No external database or Render required.
                 </AlertDescription>
               </Alert>
             )}
@@ -87,7 +87,7 @@ const MongoDBTestPage = () => {
               <Alert variant="destructive">
                 <XCircle className="h-4 w-4" />
                 <AlertDescription>
-                  ❌ MongoDB connection failed: {errorMessage}
+                  ❌ Local check failed: {errorMessage}
                 </AlertDescription>
               </Alert>
             )}
@@ -98,10 +98,10 @@ const MongoDBTestPage = () => {
             <div className="space-y-3 border-t pt-4">
               <h3 className="font-semibold flex items-center gap-2">
                 <Upload className="h-4 w-4" />
-                Data Migration
+                Legacy Data Import
               </h3>
               <p className="text-sm text-muted-foreground">
-                Migrate existing data from localStorage to MongoDB
+                Import any legacy localStorage profiles into the current local store
               </p>
               <Button
                 onClick={migrateData}
@@ -112,10 +112,10 @@ const MongoDBTestPage = () => {
                 {migrationStatus === 'migrating' ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Migrating Data...
+                    Importing Data...
                   </>
                 ) : (
-                  'Migrate localStorage Data'
+                  'Import Legacy localStorage Data'
                 )}
               </Button>
 
@@ -140,11 +140,10 @@ const MongoDBTestPage = () => {
           )}
 
           <div className="text-center text-sm text-muted-foreground border-t pt-4">
-            <p><strong>Next Steps:</strong></p>
+            <p><strong>Local Mode Ready:</strong></p>
             <ol className="text-left mt-2 space-y-1">
-              <li>1. Test MongoDB connection</li>
-              <li>2. Migrate existing data (if any)</li>
-              <li>3. Visit <code>/dashboard</code> to use the app</li>
+              <li>1. All profiles, events, redemptions, and notifications stay in localStorage</li>
+              <li>2. Visit <code>/dashboard</code> or <code>/login</code> to use the app locally</li>
             </ol>
           </div>
         </CardContent>

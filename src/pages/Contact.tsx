@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { localStore } from "@/lib/local-store";
 import { 
   Mail, 
   Phone, 
@@ -48,43 +49,27 @@ const Contact = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          access_key: "f01743b9-867e-4fb9-a16e-206b3bf69f10",
-          name: formData.name,
-          email: formData.email,
-          subject: formData.subject,
-          message: formData.message,
-          from_name: "SRUAIML Contact Form",
-        }),
+      localStore.submitContactMessage({
+        name: formData.name,
+        email: formData.email,
+        subject: formData.subject,
+        message: formData.message,
       });
 
-      const result = await response.json();
-
-      if (result.success) {
-        toast({
-          title: "Message sent successfully!",
-          description: "Thank you for contacting us. We'll get back to you soon.",
-        });
-        // Reset form
-        setFormData({
-          name: "",
-          email: "",
-          subject: "",
-          message: "",
-        });
-      } else {
-        throw new Error("Failed to send message");
-      }
-    } catch (error) {
+      toast({
+        title: "Message saved locally!",
+        description: "Thank you for contacting us. Your message was recorded locally.",
+      });
+      setFormData({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+      });
+    } catch {
       toast({
         title: "Error sending message",
-        description: "Please try again later or contact us directly.",
+        description: "Please try again.",
         variant: "destructive",
       });
     } finally {

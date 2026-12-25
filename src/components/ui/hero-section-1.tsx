@@ -641,6 +641,10 @@ const HeroHeader = () => {
     }, [])
 
     const handleSmoothScroll = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+        if (!href.startsWith('#')) {
+            setMenuState(false)
+            return
+        }
         e.preventDefault()
         const targetId = href.replace('#', '')
         const targetElement = document.getElementById(targetId)

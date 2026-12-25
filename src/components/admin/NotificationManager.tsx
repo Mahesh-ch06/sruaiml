@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { localStore } from "@/lib/local-store";
 
 interface NotificationTemplate {
   id: string;
@@ -189,65 +190,32 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
   const loadUsers = async () => {
     try {
       setIsLoading(true);
-      
-      // Try to load real users from ProfileService
-      let realUsers: User[] = [];
-      try {
-        const allProfiles = await ProfileService.getAllProfilesAdmin();
-        
-        realUsers = allProfiles.map((profile: any) => {
-          // Map department properly
-          const department = profile.department 
-            ? profile.department.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
-            : 'Not specified';
-          
-          // Map year properly  
-          const year = profile.year || profile.academicYear || 'Not specified';
-          const formattedYear = year.includes('year') ? year : `${year} Year`;
-          
-          // Map status properly - check multiple possible status fields
-          let status = 'inactive'; // default
-          if (profile.status === 'active' || 
-              profile.accountStatus === 'active' || 
-              profile.isActive === true ||
-              profile.active === true) {
-            status = 'active';
-          }
-          
-          return {
-            id: profile.uid || profile.id,
-            name: profile.name || profile.fullName || profile.displayName || 'Unknown User',
-            email: profile.email || 'No email',
-            hallTicket: profile.hallTicket || profile.studentId || 'N/A',
-            department: department,
-            year: formattedYear,
-            status: status,
-            lastSeen: profile.lastLoginAt ? new Date(profile.lastLoginAt) : 
-                     profile.updatedAt ? new Date(profile.updatedAt) :
-                     profile.createdAt ? new Date(profile.createdAt) : new Date()
-          };
-        });
-        
-        if (realUsers.length > 0) {
-          setUsers(realUsers);
-          return;
-        }
-      } catch (apiError) {
-      }
-      
-      // Fallback to enhanced mock data if API fails
-      const mockUsers: User[] = [
-        { id: "1", name: "Mahesh Chitikeshi", email: "mahesh@sru.edu", hallTicket: "CS21B1001", department: "Computer Science", year: "3rd Year", status: "active", lastSeen: new Date() },
-        { id: "2", name: "G Kruthik Roshan", email: "kruthik@sru.edu", hallTicket: "IT21B1002", department: "Information Technology", year: "2nd Year", status: "active", lastSeen: new Date() },
-        { id: "3", name: "Johnson Kolluri", email: "johnson@sru.edu", hallTicket: "CS21B1003", department: "Computer Science", year: "4th Year", status: "active", lastSeen: new Date(Date.now() - 3600000) },
-        { id: "4", name: "V Abhinav", email: "abhinav@sru.edu", hallTicket: "EC21B1004", department: "Electronics", year: "3rd Year", status: "active", lastSeen: new Date(Date.now() - 7200000) },
-        { id: "5", name: "Om Prakash", email: "om@sru.edu", hallTicket: "ME21B1005", department: "Mechanical", year: "2nd Year", status: "active", lastSeen: new Date() },
-        { id: "6", name: "Nikhil Nakka", email: "nikhil@sru.edu", hallTicket: "CE21B1006", department: "Civil", year: "4th Year", status: "inactive", lastSeen: new Date(Date.now() - 86400000) },
-        { id: "7", name: "Priya Sharma", email: "priya@sru.edu", hallTicket: "CS22B1007", department: "Computer Science", year: "2nd Year", status: "active", lastSeen: new Date(Date.now() - 1800000) },
-        { id: "8", name: "Arjun Kumar", email: "arjun@sru.edu", hallTicket: "IT22B1008", department: "Information Technology", year: "1st Year", status: "active", lastSeen: new Date() },
-      ];
-      setUsers(mockUsers);
-    } catch (error) {
+      const allProfiles = await ProfileService.getAllProfilesAdmin();
+      const realUsers: User[] = allProfiles.map((profile: any) => {
+        const department = profile.department
+          ? profile.department.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase())
+          : 'Not specified';
+        const year = profile.year || profile.academicYear || 'Not specified';
+        const formattedYear = year.includes('year') ? year : `${year} Year`;
+        const status = profile.status === 'active' ? 'active' : 'inactive';
+
+        return {
+          id: profile.uid || profile.id,
+          name: profile.name || profile.fullName || profile.displayName || 'Unknown User',
+          email: profile.email || 'No email',
+          hallTicket: profile.hallTicket || profile.studentId || 'N/A',
+          department,
+          year: formattedYear,
+          status,
+          lastSeen: profile.lastLoginAt
+            ? new Date(profile.lastLoginAt)
+            : profile.createdAt
+            ? new Date(profile.createdAt)
+            : new Date(),
+        };
+      });
+      setUsers(realUsers);
+    } catch {
       toast.error("Failed to load users");
     } finally {
       setIsLoading(false);
@@ -256,33 +224,15 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
 
   const loadNotificationHistory = async () => {
     try {
-      // Mock data for now - replace with actual API call
-      const mockHistory: NotificationHistory[] = [
-        {
-          id: "1",
-          title: "AI Workshop Tomorrow",
-          message: "Don't forget about the AI workshop...",
-          type: "event",
-          recipients: 25,
-          sentAt: new Date(Date.now() - 3600000),
-          status: "sent",
-          readCount: 20,
-          clickCount: 15
-        },
-        {
-          id: "2",
-          title: "Assignment Deadline",
-          message: "Machine Learning assignment due...",
-          type: "reminder",
-          recipients: 30,
-          sentAt: new Date(Date.now() - 86400000),
-          status: "sent",
-          readCount: 28,
-          clickCount: 12
-        }
-      ];
-      setNotificationHistory(mockHistory);
-    } catch (error) {
+      const savedHistory = localStore.getNotificationHistory();
+      setNotificationHistory(
+        savedHistory.map((item) => ({
+          ...item,
+          sentAt: new Date(item.sentAt),
+        }))
+      );
+    } catch {
+      setNotificationHistory([]);
     }
   };
 
@@ -334,25 +284,21 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
 
     try {
       setIsLoading(true);
-      
-      // Mock API call - replace with actual implementation
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const newNotification: NotificationHistory = {
-        id: Date.now().toString(),
-        title: notificationForm.title,
-        message: notificationForm.message,
+
+      const saved = localStore.sendAdminNotification({
+        title: notificationForm.title.trim(),
+        message: notificationForm.message.trim(),
         type: notificationForm.type,
-        recipients: selectedUsers.length,
-        sentAt: new Date(),
-        status: "sent",
-        readCount: 0,
-        clickCount: 0
+        recipientsCount: selectedUsers.length,
+      });
+
+      const newNotification: NotificationHistory = {
+        ...saved,
+        sentAt: new Date(saved.sentAt),
       };
-      
+
       setNotificationHistory([newNotification, ...notificationHistory]);
-      
-      // Reset form
+
       setNotificationForm({
         ...notificationForm,
         title: "",
@@ -367,12 +313,12 @@ export const NotificationManager = ({ ProfileService }: { ProfileService: any })
         instructor: "",
         prerequisites: "",
       });
+      const recipientCount = selectedUsers.length;
       setSelectedUsers([]);
-      
-      toast.success(`Notification sent to ${selectedUsers.length} users successfully!`);
+
+      toast.success(`Notification sent locally to ${recipientCount} users!`);
       setActiveTab("history");
-      
-    } catch (error) {
+    } catch {
       toast.error("Failed to send notification");
     } finally {
       setIsLoading(false);

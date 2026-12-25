@@ -12,6 +12,7 @@ import {
   Star, Target, Lightbulb, Rocket, Shield
 } from "lucide-react";
 import type { Hackathon, ProblemStatement, HackathonMode, HackathonStatus } from "@/types/hackathon";
+import { localStore } from "@/lib/local-store";
 
 interface HackathonManagerProps {
   onClose?: () => void;
@@ -70,56 +71,7 @@ export const HackathonManager: React.FC<HackathonManagerProps> = ({ onClose }) =
   const fetchHackathons = async () => {
     setLoading(true);
     try {
-      // Mock data for now - replace with actual API call
-      const mockHackathons: Hackathon[] = [
-        {
-          id: '1',
-          title: 'AI Innovation Challenge 2025',
-          description: 'Build innovative AI solutions for real-world problems',
-          theme: 'Artificial Intelligence & Machine Learning',
-          startDate: '2025-11-01T09:00:00Z',
-          endDate: '2025-11-03T18:00:00Z',
-          registrationDeadline: '2025-10-25T23:59:59Z',
-          status: 'upcoming',
-          mode: 'hybrid',
-          venue: 'SRU Campus',
-          maxTeamSize: 4,
-          minTeamSize: 2,
-          prizePool: '₹50,000',
-          prizes: [
-            { position: '1st Place', prize: '₹25,000' },
-            { position: '2nd Place', prize: '₹15,000' },
-            { position: '3rd Place', prize: '₹10,000' }
-          ],
-          problemStatements: [
-            {
-              id: 'p1',
-              title: 'Smart Campus Navigation',
-              description: 'Develop an AI-powered navigation system for campus',
-              category: 'AI/ML',
-              difficulty: 'Hard',
-              tags: ['Computer Vision', 'Navigation', 'Mobile App'],
-              points: 150,
-              resources: ['https://example.com/dataset'],
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString()
-            }
-          ],
-          rules: [
-            'Teams must have 2-4 members',
-            'All code must be original',
-            'Final submission by end date'
-          ],
-          contactEmail: 'hackathon@sru.edu',
-          createdBy: 'admin',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          registeredTeams: 15
-        }
-      ];
-      setHackathons(mockHackathons);
-    } catch (error) {
-      console.error('Error fetching hackathons:', error);
+      setHackathons(localStore.getHackathons());
     } finally {
       setLoading(false);
     }
@@ -158,38 +110,31 @@ export const HackathonManager: React.FC<HackathonManagerProps> = ({ onClose }) =
   const handleDeleteHackathon = async (id: string) => {
     if (!confirm('Are you sure you want to delete this hackathon?')) return;
     
-    try {
-      // API call to delete hackathon
-      setHackathons(prev => prev.filter(h => h.id !== id));
-    } catch (error) {
-      console.error('Error deleting hackathon:', error);
-    }
+    const updated = hackathons.filter(h => h.id !== id);
+    setHackathons(updated);
+    localStore.saveHackathons(updated);
   };
 
   const handleSaveHackathon = async () => {
-    try {
-      const hackathonData: Hackathon = {
-        ...formData,
-        id: editingHackathon?.id || Date.now().toString(),
-        createdBy: 'admin',
-        createdAt: editingHackathon?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        problemStatements: formData.problemStatements || [],
-        rules: formData.rules || [],
-        prizes: formData.prizes || []
-      } as Hackathon;
+    const hackathonData: Hackathon = {
+      ...formData,
+      id: editingHackathon?.id || Date.now().toString(),
+      createdBy: 'admin',
+      createdAt: editingHackathon?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      problemStatements: formData.problemStatements || [],
+      rules: formData.rules || [],
+      prizes: formData.prizes || []
+    } as Hackathon;
 
-      if (editingHackathon) {
-        setHackathons(prev => prev.map(h => h.id === hackathonData.id ? hackathonData : h));
-      } else {
-        setHackathons(prev => [...prev, hackathonData]);
-      }
+    const updated = editingHackathon
+      ? hackathons.map(h => h.id === hackathonData.id ? hackathonData : h)
+      : [...hackathons, hackathonData];
 
-      setShowForm(false);
-      setFormData({});
-    } catch (error) {
-      console.error('Error saving hackathon:', error);
-    }
+    setHackathons(updated);
+    localStore.saveHackathons(updated);
+    setShowForm(false);
+    setFormData({});
   };
 
   const addProblemStatement = () => {

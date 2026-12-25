@@ -292,29 +292,12 @@ export const RewardsStore = () => {
 
   const loadRedemptions = async () => {
     if (!currentUser?.uid) return;
-    
-    try {
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/redemptions`);
-      if (response.ok) {
-        const data = await response.json();
-        const allRedemptions = data.redemptions || data || [];
-        // Filter redemptions for current user
-        const userRedemptions = allRedemptions.filter((redemption: RedemptionRequest) => 
-          redemption.userId === currentUser.uid
-        );
-        setRedemptions(userRedemptions);
-        if (userRedemptions.length > 0) {
-          toast.success(`✅ ${userRedemptions.length} redemption orders loaded`);
-        }
-      } else {
-        // If no redemptions found, show empty state
-        setRedemptions([]);
-      }
-    } catch (error) {
-      // Silently handle error and show empty state
-      setRedemptions([]);
-    }
+    const { localStore } = await import('@/lib/local-store');
+    const allRedemptions = localStore.getRedemptions();
+    const userRedemptions = allRedemptions.filter(
+      (redemption: RedemptionRequest) => redemption.userId === currentUser.uid
+    );
+    setRedemptions(userRedemptions);
   };
 
   const handleRedeemClick = (reward: Reward) => {
@@ -332,13 +315,11 @@ export const RewardsStore = () => {
       return;
     }
 
-    // Check stock for limited items
     if (selectedReward.isLimited && stockCounts[selectedReward.id] <= 0) {
       toast.error("Sorry, this item is out of stock!");
       return;
     }
 
-    // For physical items, delivery address is required
     if (selectedReward.category !== "Gift Cards" && !redemptionForm.deliveryAddress) {
       toast.error("Please provide a delivery address");
       return;
@@ -351,9 +332,8 @@ export const RewardsStore = () => {
 
     try {
       setLoading(true);
-      
-      // Create redemption request via API
-      const redemptionData = {
+      const { localStore } = await import('@/lib/local-store');
+      const newRedemption = localStore.createRedemption({
         userId: currentUser.uid,
         userName: currentUser.displayName || "",
         userEmail: currentUser.email || "",
@@ -366,47 +346,17 @@ export const RewardsStore = () => {
         phoneNumber: redemptionForm.phoneNumber,
         notes: selectedReward.category === "Gift Cards" 
           ? `Gift card will be delivered via email. ${redemptionForm.notes}` 
-          : redemptionForm.notes
-      };
-
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/redemptions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(redemptionData),
+          : redemptionForm.notes,
+        isLimited: selectedReward.isLimited,
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to create redemption');
-      }
-
-      const newRedemption = await response.json();
       
-      // Update local state
       setRedemptions(prev => [newRedemption, ...prev]);
-      
-      // Reduce stock for limited items
-      if (selectedReward.isLimited) {
-        setStockCounts(prev => ({
-          ...prev,
-          [selectedReward.id]: Math.max(0, prev[selectedReward.id] - 1)
-        }));
-      }
-      
-      // Refresh user profile to update points
-      if (profile) {
-        profile.activityPoints = (profile.activityPoints || 0) - selectedReward.pointsCost;
-      }
-      
-      // Close dialog and reset form
+      setStockCounts(localStore.getStockCounts());
       setIsRedeemDialogOpen(false);
       setRedemptionForm({ deliveryAddress: "", phoneNumber: "", notes: "" });
       setSelectedReward(null);
       
-      toast.success(`Successfully redeemed ${selectedReward.name}! Your order will be processed within 24 hours.`);
+      toast.success(`Successfully redeemed ${selectedReward.name}!`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to process redemption. Please try again.");
     } finally {
@@ -420,19 +370,16 @@ export const RewardsStore = () => {
       return;
     }
 
-    // Check if it's an Amazon gift card - no refunds allowed
     if (redemption.rewardId === 'amazon-gift-001' || redemption.rewardName.toLowerCase().includes('amazon')) {
       toast.error("Amazon Gift Cards cannot be cancelled or refunded");
       return;
     }
 
-    // Only allow refund requests for pending, processing, or shipped orders
     if (!['pending', 'processing', 'shipped'].includes(redemption.status)) {
       toast.error("Refunds can only be requested for pending, processing, or shipped orders");
       return;
     }
 
-    // Calculate potential penalty based on current status
     let penaltyAmount = 0;
     let penaltyMessage = "";
     
@@ -445,8 +392,6 @@ export const RewardsStore = () => {
     }
 
     const refundAmount = Math.max(0, redemption.pointsCost - penaltyAmount);
-    
-    // Ask for refund reason
     const refundReason = window.prompt(
       `Please provide a reason for requesting a refund for ${redemption.rewardName}:\n\n` +
       `Original cost: ${redemption.pointsCost} points\n` +
@@ -462,44 +407,14 @@ export const RewardsStore = () => {
 
     try {
       setLoading(true);
-      
-      const apiUrl = import.meta.env.VITE_API_URL || 'https://club-jdw0.onrender.com';
-      const response = await fetch(`${apiUrl}/api/redemptions/${redemption._id || redemption.id}/refund-request`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: currentUser?.uid,
-          refundReason: refundReason.trim(),
-          originalStatus: redemption.status
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to submit refund request');
-      }
-
-      // Update local state - DO NOT refund points yet
-      setRedemptions(prev => prev.map(r => 
-        (r._id || r.id) === (redemption._id || redemption.id) 
-          ? { 
-              ...r, 
-              status: 'refund_requested',
-              refundReason: refundReason.trim(),
-              refundRequestedAt: new Date().toISOString()
-            } 
-          : r
-      ));
-
-      // DO NOT restore stock or refund points - wait for admin approval
-      
-      toast.success(
-        `Refund request submitted successfully! An admin will review your request. You will be notified once it's processed.`
-      );
+      const { localStore } = await import('@/lib/local-store');
+      const id = redemption._id || redemption.id;
+      if (!id || !currentUser?.uid) throw new Error('Invalid redemption');
+      const updated = localStore.requestRefund(id, currentUser.uid, refundReason.trim());
+      setRedemptions(prev => prev.map(r => (r._id || r.id) === id ? updated : r));
+      toast.success('Refund request submitted successfully!');
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to submit refund request. Please contact support.");
+      toast.error(error instanceof Error ? error.message : "Failed to submit refund request.");
     } finally {
       setLoading(false);
     }

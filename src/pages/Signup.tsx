@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/useFirebaseAuth";
 import { useEnhancedUserProfile } from "@/hooks/useEnhancedUserProfile";
+import { MongoProfileService } from "@/services/profileService";
 import { toast } from "sonner";
 
 const Signup = () => {
@@ -68,7 +69,6 @@ const Signup = () => {
     
     // Validate hall ticket uniqueness if provided
     if (formData.hallTicket.trim()) {
-      const { MongoProfileService } = await import('@/services/profileService');
       const isUnique = await MongoProfileService.isHallTicketUnique(formData.hallTicket);
       if (!isUnique) {
         setError("Hall ticket number already exists. Please use a different hall ticket number.");
@@ -100,11 +100,11 @@ const Signup = () => {
       
       localStorage.setItem('pending_signup_data', JSON.stringify(signupData));
       
-      // Create Firebase auth account (this will send verification email)
+      // Create local auth account (auto-verified in local mode)
       await signup(formData.email, formData.password, formData.fullName);
       
-      toast.success("Account created! Please check your email for verification.");
-      navigate("/verify-email");
+      toast.success("Account created! Welcome to your dashboard.");
+      navigate("/dashboard");
     } catch (err: any) {
       // Clear stored data if signup fails
       localStorage.removeItem('pending_signup_data');
