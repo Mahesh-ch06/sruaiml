@@ -211,7 +211,7 @@ const Login = () => {
             })}
           </div>
           <p className="text-xs text-slate-500">
-            Running 100% locally with instant browser storage.
+            Verified SRU × AIML student portal powered by Firebase &amp; MongoDB.
           </p>
         </div>
       </div>
